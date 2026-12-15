@@ -1,57 +1,40 @@
-import discord
+"""Entradas de Discord. Sin argumentos conserva el arranque combinado."""
+import argparse
 import logging
-from habitos import registrar_habitos, registrar_mediciones
-from retos import publicar_reto_semanal, publicar_mini_reto, publicar_bingo, validar_reto
-from leaderboard import get_ranking, fin_semana
-from ajustes import sugerir_ajustes, subir_meta
-from estadisticas import mensaje_estadistica, resumen_semanal
-from logros import revisar_logros
-from config import TOKEN
-from keep_alive import keep_alive
-from tasks import (
-    recordatorio_diario,
-    completar_registros,
-    publicar_reto_diario,
-    publicar_reto_semanal_auto,
-    enviar_resumen_semanal,
-    publicar_bingo_auto,
-    fin_semana_auto,
-    estadistica_diaria,
-    revisar_logros_auto,
-    revisar_retos_semanales_auto,
-)
+
+from config import discord_token
 
 logger = logging.getLogger(__name__)
 
-intents = discord.Intents.default()
-intents.message_content = True
-bot = discord.Client(intents=intents)
+
+def create_bot():
+    import discord
+    from tasks import start_tasks
+
+    intents = discord.Intents.default()
+    intents.message_content = True
+    bot = discord.Client(intents=intents)
+
+    @bot.event
+    async def on_ready():
+        start_tasks(bot)
+        logger.info("Discord conectado y tareas iniciadas")
+
+    @bot.event
+    async def on_message(message):
+        await handle_message(bot, message)
+
+    return bot
 
 
-@bot.event
-async def on_ready():
-    logger.info(f"Bot conectado como {bot.user}")
-    # 🔹 Inicia las tareas automáticas
-    loops = [
-        recordatorio_diario,
-        completar_registros,
-        publicar_reto_diario,
-        publicar_reto_semanal_auto,
-        enviar_resumen_semanal,
-        publicar_bingo_auto,
-        fin_semana_auto,
-        estadistica_diaria,
-        revisar_logros_auto,
-        revisar_retos_semanales_auto,
-    ]
-    for loop in loops:
-        if not loop.is_running():
-            loop.start(bot)
+async def handle_message(bot, message):
+    from habitos import registrar_habitos, registrar_mediciones
+    from retos import publicar_reto_semanal, publicar_mini_reto, publicar_bingo, validar_reto
+    from leaderboard import get_ranking, fin_semana
+    from ajustes import sugerir_ajustes, subir_meta
+    from estadisticas import mensaje_estadistica, resumen_semanal
+    from logros import revisar_logros
 
-    logger.info("Tareas automáticas en ejecución")
-
-@bot.event
-async def on_message(message):
     if message.author == bot.user:
         return
 
@@ -107,6 +90,7 @@ async def on_message(message):
 
     # --- Bingo (AUN NO AUTOMATIZADO)
     if content.startswith("!bingo"):
+        import discord
         msg, buffer = publicar_bingo()
         await message.channel.send(msg,
                                    file=discord.File(fp=buffer,
@@ -179,6 +163,18 @@ async def on_message(message):
         return
 
 
+def main(argv=None):
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--bot-only", action="store_true", help="Iniciar Discord sin Flask")
+    args = parser.parse_args(argv)
+    token = discord_token()
+    bot = create_bot()
+    if not args.bot_only:
+        from keep_alive import keep_alive
+        keep_alive()
+    bot.run(token)
+
+
 if __name__ == "__main__":
-    keep_alive()  # Inicia el server web
-    bot.run(TOKEN)
+    logging.basicConfig(level=logging.INFO)
+    main()

@@ -1,6 +1,4 @@
-from config import client, SHEET_NAME
+"""Entrada compatible para los módulos de Discord y la API."""
+from backend.repositories.google_sheets import get_sheet
 
-def get_sheet(sheet_name):
-    return client.open(SHEET_NAME).worksheet(sheet_name)
-
-
+__all__ = ["get_sheet"]

@@ -194,3 +194,22 @@ async def revisar_logros_auto(bot):
                 for m in msgs:
                     await canal.send(m)
         print("🏅 Revisión automática de logros completada.")
+
+
+def start_tasks(bot):
+    """Discord puede emitir on_ready más de una vez tras reconectar."""
+    loops = (
+        recordatorio_diario,
+        completar_registros,
+        publicar_reto_diario,
+        publicar_reto_semanal_auto,
+        enviar_resumen_semanal,
+        publicar_bingo_auto,
+        fin_semana_auto,
+        estadistica_diaria,
+        revisar_logros_auto,
+        revisar_retos_semanales_auto,
+    )
+    for loop in loops:
+        if not loop.is_running():
+            loop.start(bot)

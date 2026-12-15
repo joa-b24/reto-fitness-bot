@@ -1,3 +1,4 @@
+from backend.services.scoring import record_habit, record_measurement
 import random
 from sheets import get_sheet
 from config import SHEET_DATOS
@@ -59,100 +60,18 @@ def registrar_habitos(message, usuario):
                         respuestas.append(f"⚠️ No pude leer el valor de {habito}.")
                         continue
 
-                # ======== LEER META ========
-                tipo = meta["Tipo"]                 # "+" o "-"
-                meta_valor = float(meta["Meta"])
-                puntos_base = float(meta["Puntos"])
-
-                # ======== LEER ANTIMETA ========
-                antimeta = meta["Antimeta"]
-                penalizacion = meta["Puntos"]
-
-                # ======== LEER PENALIZACIÓN POR UNIDAD (compatibilidad) ========
-                penalty_unit_raw = meta.get("PenaltyUnit", "")
-                print(f"PenaltyUnit raw: '{penalty_unit_raw}'")
-                penalty_per_unit_raw = meta.get("PenaltyPerUnit", "")
-                print(f"PenaltyPerUnit raw: '{penalty_per_unit_raw}'")
-                try:
-                    penalty_unit = float(penalty_unit_raw) if penalty_unit_raw not in ("", None) else None
-                except Exception:
-                    penalty_unit = None
-                try:
-                    penalty_per_unit = float(penalty_per_unit_raw) if penalty_per_unit_raw not in ("", None) else None
-                except Exception:
-                    penalty_per_unit = None
-
-                if antimeta == "" or antimeta is None:
-                    antimeta = None
+                score = record_habit(sheet_datos, usuario, fecha, habito, valor, meta)
+                puntos = score.points
+                if score.units:
+                    estado = f"{int(puntos)} pts (penalización {score.units}×{score.rate})"
                 else:
-                    antimeta = float(antimeta)
-
-                if penalizacion == "" or penalizacion is None:
-                    penalizacion = puntos_base
-                else:
-                    penalizacion = float(penalizacion)
-
-                # ======== EVALUACIÓN META ========
-                if tipo == "+":
-                    cumple_meta = valor >= meta_valor
-                    rompe_antimeta = (antimeta is not None and valor < antimeta)
-                else:  # tipo "-"
-                    cumple_meta = valor <= meta_valor
-                    rompe_antimeta = (antimeta is not None and valor > antimeta)
-
-                print(f"Evaluando {habito}: valor={valor}, meta={meta_valor} ({tipo}), cumple_meta={cumple_meta}, antimeta={antimeta}, rompe_antimeta={rompe_antimeta}, penalty_unit={penalty_unit}, penalty_per_unit={penalty_per_unit}")
-
-                # ======== ASIGNACIÓN DE PUNTOS ========
-                puntos = 0
-                estado = "0 pts"
-
-                if cumple_meta:
-                    puntos = puntos_base
-                    estado = f"+{int(puntos)} pts"
-                else:
-                    # Si se definió penalización por unidad, calcularla (compatibilidad)
-                    if penalty_unit and penalty_per_unit:
-                        if tipo == "+":
-                            deficit = max(0.0, meta_valor - valor)
-                            print(f"Deficit: {deficit}")
-                            units = int(deficit // penalty_unit)
-                        else:
-                            # tipo == '-'
-                            excess = max(0.0, valor - meta_valor)
-                            print(f"Excess: {excess}")
-                            units = int(excess // penalty_unit)
-                        print(f"Units penalized: {units if 'units' in locals() else 'N/A'}")
-
-                        if units > 0:
-                            puntos = -abs(units * penalty_per_unit)
-                            estado = f"{int(puntos)} pts (penalización {units}×{penalty_per_unit})"
-                        else:
-                            # no units penalized, fallback to antimeta boolean logic
-                            if rompe_antimeta:
-                                puntos = -abs(penalizacion)
-                                estado = f"-{int(abs(puntos))} pts (penalización)"
-                    else:
-                        # Fallback: comportamiento antiguo con antimeta
-                        if rompe_antimeta:
-                            puntos = -abs(penalizacion)
-                            estado = f"-{int(abs(puntos))} pts (penalización)"
-                print(f"Puntos asignados: {puntos}")
+                    estado = f"-{int(abs(puntos))} pts (penalización)"
                 if puntos < 0:
                     respuestas.append(random.choice([
                         f"⚠️ {habito.capitalize()} no cumplido {estado}. Esta sí nos duele.",
                         f"❌ {habito.capitalize()}: {estado}. La próxima lo cerramos.",
                         f"😬 {habito.capitalize()} fuera de meta {estado} — ojo con eso.",
                     ]))
-                # ======== REGISTRAR ========
-                sheet_datos.append_row([
-                    usuario,
-                    fecha,
-                    habito.capitalize(),
-                    valor,
-                    1 if cumple_meta else 0,
-                    puntos
-                ])
-
                 resumen_contador["total"] += 1
                 if puntos > 0:
                     resumen_contador["cumplidos"] += 1
@@ -192,7 +111,6 @@ def registrar_habitos(message, usuario):
         respuestas.insert(0, resumen)
     else:
         respuestas.insert(0, f"👍 {total} hábitos registrados")
-    print(f"Respuestas generadas: {respuestas}")
     return respuestas
 
 def registrar_mediciones(message, usuario):
@@ -219,7 +137,7 @@ def registrar_mediciones(message, usuario):
                 except:
                     valor = float(linea.split(":")[1].strip())
                 
-                sheet_datos.append_row([usuario, fecha, medicion.capitalize(), valor, "", ""])
+                record_measurement(sheet_datos, usuario, fecha, medicion, valor)
                 
                 respuestas.append(
                     f"{config['icono']} {usuario} registró {valor} {config['unidad']} en {medicion.capitalize()}"

@@ -1,3 +1,4 @@
+from backend.services.scoring import adjusted_target
 from sheets import get_sheet
 from config import SHEET_DATOS
 from datetime import datetime
@@ -93,12 +94,8 @@ def subir_meta(usuario, habito):
                 cond = None
             meta_val = float(meta.get("Meta", 0))
 
-            # Solo aplicar cambios para tipos conocidos
-            if tipo in ("racha", "porcentaje", "efectividad"):
-                nueva_meta = meta_val * 1.1
-            elif tipo == "valor" and cond:
-                nueva_meta = meta_val * cond
-            else:
+            nueva_meta = adjusted_target(meta_val, tipo, cond)
+            if nueva_meta is None:
                 return "❌ Este hábito no tiene un tipo de ajuste automático o falta la condición."
 
             sheet_metas.update_cell(fila, 4, round(nueva_meta, 2))  # Columna 'Meta'
