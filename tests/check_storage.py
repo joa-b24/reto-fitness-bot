@@ -117,7 +117,7 @@ def check(port, password, folder, flow=False, test_bot=True):
         else:
             raise AssertionError("Se permitió aplicar la ampliación dos veces")
         admin.execute(Path(folder,"scripts/dev_diary.sql").read_text(encoding="utf8"))
-        for script in ("dev_training.sql","dev_training_sample.sql","dev_competition.sql","dev_competition_sample.sql"):
+        for script in ("dev_hard75_access.sql","dev_training.sql","dev_training_sample.sql","dev_competition.sql","dev_competition_sample.sql"):
             admin.execute(Path(folder,"scripts",script).read_text(encoding="utf8"))
         admin.execute(Path(folder,"scripts/dev_competition_sample.sql").read_text(encoding="utf8"))
         assert admin.execute("""SELECT count(*) FROM fitquest.bingo_cells c

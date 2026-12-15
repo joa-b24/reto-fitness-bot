@@ -297,6 +297,17 @@ def api_hard75():
         return jsonify({'error': 'user param required'}), 400
 
     try:
+        result = {}
+        records = request.environ.get("fq.records")
+        if records and current_app.config.get("DEV_FEATURES"):
+            if records.db.execute("SELECT has_table_privilege('fitquest.hard75_settings','SELECT')").fetchone()[0]:
+                row = records.db.execute("""SELECT active,starts_on,rules FROM fitquest.hard75_settings
+                    WHERE profile_id=%s""", (records.uid,)).fetchone()
+                if row:
+                    start = row[1].isoformat()
+                    allowed = ("aguaMin","lecturaMin","graciaHora","calorias","proteina")
+                    result["config"] = dict(activo=row[0],inicio=start,
+                        **{k:row[2][k] for k in allowed if k in row[2]})
         days = {}
         for r in get_sheet(SHEET_DATOS).get_all_records():
             if r.get('Usuario') != usuario:
@@ -322,7 +333,7 @@ def api_hard75():
             logger.warning('No se pudieron consultar fotos para 75 Hard')
 
         ahora = datetime.now(pytz.timezone('America/Mexico_City'))
-        resp = jsonify({'today': ahora.strftime('%Y-%m-%d'), 'hour': ahora.hour, 'days': days})
+        resp = jsonify({**result, 'today': ahora.strftime('%Y-%m-%d'), 'hour': ahora.hour, 'days': days})
         return resp
     except Exception as e:
         logger.error(f'api_hard75: {e}', exc_info=True)

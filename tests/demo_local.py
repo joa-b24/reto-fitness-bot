@@ -90,7 +90,7 @@ def cluster(base, password):
                 configure(admin,password,extended=True)
                 admin.execute((ROOT/"scripts/dev_hard75.sql").read_text(encoding="utf8"))
                 admin.execute((ROOT/"scripts/dev_diary.sql").read_text(encoding="utf8"))
-                for script in ("dev_training.sql","dev_training_sample.sql","dev_competition.sql","dev_competition_sample.sql","dev_discord.sql"):
+                for script in ("dev_hard75_access.sql","dev_training.sql","dev_training_sample.sql","dev_competition.sql","dev_competition_sample.sql","dev_discord.sql"):
                     admin.execute((ROOT/"scripts"/script).read_text(encoding="utf8"))
             marker.touch()
         with psycopg.connect(**opts,user="fq_dev_app",password=password) as db:
