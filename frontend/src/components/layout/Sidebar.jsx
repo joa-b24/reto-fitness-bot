@@ -12,14 +12,14 @@ const NAV = [
   { id: 'mas',       label: 'Más',       icon: 'grid'       },
 ]
 
-export function Sidebar({ screen, onScreen, user, onUser }) {
+export function Sidebar({ screen, onScreen, user, onUser, lab }) {
   return (
-    <aside className={styles.sidebar}>
+    <aside id="main-sidebar" className={styles.sidebar}>
       <div className={styles.brand}>
         <span className={styles.logo}>FQ</span>
         <div className={styles.brandText}>
           <span className={styles.brandName}>FitQuest</span>
-          <span className={styles.brandSub}>Reto Pretemporada</span>
+          <span className={styles.brandSub}>{lab ? (document.documentElement.dataset.lab === 'supabase' ? 'fitquest-dev' : 'Laboratorio local') : 'Reto Pretemporada'}</span>
         </div>
       </div>
 
@@ -39,7 +39,7 @@ export function Sidebar({ screen, onScreen, user, onUser }) {
                 color={active ? 'var(--accent)' : 'var(--text-3)'}
                 strokeWidth={active ? 2 : 1.75}
               />
-              <span>{item.label}</span>
+              <span>{lab && item.id==='insights' ? 'Perfil' : item.label}</span>
             </button>
           )
         })}
@@ -49,12 +49,12 @@ export function Sidebar({ screen, onScreen, user, onUser }) {
 
       <div className={styles.userSection}>
         <p className={styles.sectionLabel}>Usuario</p>
-        {USERS.map((u) => (
+        {USERS.filter(u => onUser || user === u.id).map((u) => (
           <button
             key={u.id}
             type="button"
             className={`${styles.userBtn} ${user === u.id ? styles.userActive : ''}`}
-            onClick={() => onUser(u.id)}
+            aria-current={user===u.id ? "true" : undefined} aria-label={'Cambiar a '+u.label} disabled={!onUser || user===u.id} onClick={() => onUser?.(u.id)}
           >
             <Avatar
               initials={u.initials}

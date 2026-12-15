@@ -10,9 +10,9 @@ export function Avatar({ initials = '?', size = 32, accent }) {
         fontSize: size * 0.36,
         ...(accent
           ? {
-              background: `linear-gradient(135deg, ${accent}44, ${accent}18)`,
+              background: `linear-gradient(135deg, color-mix(in srgb, ${accent} 27%, transparent), color-mix(in srgb, ${accent} 9%, transparent))`,
               color: accent,
-              border: `1px solid ${accent}44`,
+              border: `1px solid color-mix(in srgb, ${accent} 27%, transparent)`,
             }
           : {}),
       }}

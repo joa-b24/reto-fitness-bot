@@ -1,4 +1,6 @@
-@import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap');
+@font-face { font-family: 'Inter'; font-weight: 100 900; font-display: swap; src: url('./fonts/inter.woff2') format('woff2'); }
+@font-face { font-family: 'Space Grotesk'; font-weight: 300 700; font-display: swap; src: url('./fonts/space-grotesk.woff2') format('woff2'); }
+@font-face { font-family: 'JetBrains Mono'; font-weight: 100 800; font-display: swap; src: url('./fonts/jetbrains-mono.woff2') format('woff2'); }
 
 /* ── Design Tokens ─────────────────────────────────────── */
 :root {
@@ -119,3 +121,22 @@ input, select, textarea { font-family: inherit; }
 .section-gap { display: flex; flex-direction: column; gap: 20px; }
 .flex-row { display: flex; align-items: center; gap: 12px; }
 .flex-between { display: flex; align-items: center; justify-content: space-between; }
+
+.route-placeholder { height: 18rem; background: var(--surface); border-radius: var(--radius-card); }
+@media (prefers-reduced-motion: no-preference) {
+  .lab-route { animation: route-enter .18s ease-out; }
+  @keyframes route-enter { from { opacity: .55; transform: translateY(3px); } }
+}
+
+.lab-note { color:var(--text-3); font:400 12px/1.55 var(--font-ui); }
+.lab-note::before { content:'** '; font-weight:700; }
+.app-shell[data-collapsed=true] { grid-template-columns:minmax(0,1fr); }
+.app-shell[data-collapsed=true] > #main-sidebar { display:none; }
+
+.sidebar-toggle {
+  position:fixed; top:48px; left:calc(var(--sidebar-w) - 15px); z-index:30; display:grid; place-items:center;
+  width:30px; height:30px; color:var(--text-2); border:1px solid var(--border-2); border-radius:50%; background:var(--surface-2);
+}
+.sidebar-toggle:hover,.sidebar-toggle:focus-visible { color:var(--accent); border-color:currentColor; }
+.app-shell[data-collapsed=true] .sidebar-toggle { left:0; border-radius:0 10px 10px 0; width:25px; }
+@media(max-width:880px) { .sidebar-toggle { display:none; } }

@@ -141,3 +141,6 @@
   background: var(--accent);
   margin-left: auto;
 }
+
+.userBtn:disabled { opacity:1; cursor:default; }
+.userBtn.userActive { border-color:color-mix(in srgb,var(--accent) 30%,var(--border)) !important; }

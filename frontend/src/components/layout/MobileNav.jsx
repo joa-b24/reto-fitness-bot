@@ -9,10 +9,11 @@ const NAV = [
   { id: 'mas',       label: 'Más',      icon: 'grid'       },
 ]
 
-export function MobileNav({ screen, onScreen }) {
+export function MobileNav({ screen, onScreen, lab }) {
   return (
     <nav className={styles.nav}>
-      {NAV.map((item) => (
+      {(lab ? [NAV[0], NAV[1], {id:'vision',label:'Visión',icon:'eye'}, NAV[3],
+        {...NAV[2],label:'Perfil'}, NAV[4]] : NAV).map((item) => (
         <button
           key={item.id}
           type="button"

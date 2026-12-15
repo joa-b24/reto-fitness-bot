@@ -1,5 +1,5 @@
 import {
-  Dumbbell, Utensils, Brain, Moon, Flag, Trophy, Camera, Award,
+  Clock, PanelLeftOpen, PanelLeftClose, FlaskConical, Circle, Square, CandyOff, SquareCheck, SkipForward, SlidersHorizontal, ChevronLeft, Trash2, Pill, Undo2, Frown, Meh, Smile, Laugh, Angry, Dumbbell, Utensils, Brain, Moon, Flag, Trophy, Camera, Award,
   Footprints, Droplet, Droplets, Flame, ChevronRight, X, ArrowUp, ArrowDown,
   Zap, Scale, Target, HelpCircle, Star, Heart, CheckCircle2,
   AlertTriangle, Info, Bike, Apple, Coffee, Bed, Wind,
@@ -9,10 +9,19 @@ import {
   Weight, Ruler, ArrowRight, CircleDot, Milestone,
   Home, PenLine, Eye, CalendarDays, LayoutGrid,
   Lock, Unlock, ChevronDown, Plus, Check, Image, Quote,
-  Download, Printer, LineChart, RefreshCw,
+  Download, Printer, LineChart, RefreshCw, Volleyball, CircleDotDashed, WavesLadder,
 } from 'lucide-react'
 
 const ICON_MAP = {
+  clock: Clock, 'panel-open': PanelLeftOpen, 'panel-close': PanelLeftClose,
+  lab:FlaskConical, square:Square, 'candy-off':CandyOff, 'square-check':SquareCheck, skip:SkipForward, settings:SlidersHorizontal,
+  'chevron-left':ChevronLeft, trash:Trash2, pill:Pill, undo:Undo2, angry:Angry, frown:Frown, meh:Meh, smile:Smile, laugh:Laugh,
+  football: Volleyball,
+  tennis: CircleDotDashed,
+  swim: WavesLadder,
+  volleyball: Volleyball,
+  eclipse: CircleDotDashed,
+  'sport-shoe': Footprints,
   // Nav
   home:             Home,
   edit:             PenLine,
@@ -112,6 +121,7 @@ const ICON_MAP = {
   info:             Info,
   ruler:            Ruler,
   weight:           Weight,
+  circle:           Circle,
   'circle-dot':     CircleDot,
   circledot:        CircleDot,
 }
