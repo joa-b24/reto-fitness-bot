@@ -1,0 +1,533 @@
+{
+  "initialInventory": [
+    {
+      "id": "proteina-polvo",
+      "name": "Proteina en polvo vegana",
+      "category": "Proteinas",
+      "unit": "g",
+      "macrosPer100g": {
+        "protein": 66,
+        "carbs": 3,
+        "fat": 3,
+        "calories": 367
+      }
+    },
+    {
+      "id": "tofu",
+      "name": "Tofu natural",
+      "category": "Proteinas",
+      "unit": "g",
+      "macrosPer100g": {
+        "protein": 13,
+        "carbs": 2,
+        "fat": 5,
+        "calories": 76
+      }
+    },
+    {
+      "id": "soya-text",
+      "name": "Soya texturizada",
+      "category": "Proteinas",
+      "unit": "g",
+      "macrosPer100g": {
+        "protein": 40,
+        "carbs": 33,
+        "fat": 2,
+        "calories": 267
+      }
+    },
+    {
+      "id": "proteina-95",
+      "name": "Proteina vegetal 95%",
+      "category": "Proteinas",
+      "unit": "g",
+      "macrosPer100g": {
+        "protein": 95,
+        "carbs": 0,
+        "fat": 0,
+        "calories": 380
+      }
+    },
+    {
+      "id": "chicharron",
+      "name": "Chicharron vegano",
+      "category": "Proteinas",
+      "unit": "g",
+      "macrosPer100g": {
+        "protein": 20,
+        "carbs": 10,
+        "fat": 4,
+        "calories": 160
+      }
+    },
+    {
+      "id": "arroz",
+      "name": "Arroz cocido",
+      "category": "Granos",
+      "unit": "g",
+      "macrosPer100g": {
+        "protein": 2.7,
+        "carbs": 43,
+        "fat": 0.3,
+        "calories": 180
+      }
+    },
+    {
+      "id": "pasta",
+      "name": "Pasta integral",
+      "category": "Granos",
+      "unit": "g",
+      "macrosPer100g": {
+        "protein": 13,
+        "carbs": 61,
+        "fat": 1.5,
+        "calories": 328
+      }
+    },
+    {
+      "id": "quinoa",
+      "name": "Quinoa cocida",
+      "category": "Granos",
+      "unit": "g",
+      "macrosPer100g": {
+        "protein": 4.4,
+        "carbs": 37,
+        "fat": 1.6,
+        "calories": 170
+      }
+    },
+    {
+      "id": "avena",
+      "name": "Avena",
+      "category": "Granos",
+      "unit": "g",
+      "macrosPer100g": {
+        "protein": 17,
+        "carbs": 66,
+        "fat": 7,
+        "calories": 389
+      }
+    },
+    {
+      "id": "lentejas",
+      "name": "Lentejas cocidas",
+      "category": "Legumbres",
+      "unit": "g",
+      "macrosPer100g": {
+        "protein": 9,
+        "carbs": 20,
+        "fat": 0.4,
+        "calories": 115
+      }
+    },
+    {
+      "id": "garbanzos",
+      "name": "Garbanzos cocidos",
+      "category": "Legumbres",
+      "unit": "g",
+      "macrosPer100g": {
+        "protein": 6,
+        "carbs": 17.5,
+        "fat": 1.6,
+        "calories": 106
+      }
+    },
+    {
+      "id": "platano",
+      "name": "Platano mediano",
+      "category": "Frutas",
+      "unit": "unidad",
+      "macrosPer100g": {
+        "protein": 1.1,
+        "carbs": 27,
+        "fat": 0.2,
+        "calories": 105
+      }
+    },
+    {
+      "id": "manzana",
+      "name": "Manzana mediana",
+      "category": "Frutas",
+      "unit": "unidad",
+      "macrosPer100g": {
+        "protein": 0.3,
+        "carbs": 25,
+        "fat": 0.2,
+        "calories": 78
+      }
+    },
+    {
+      "id": "fresas-cong",
+      "name": "Fresas congeladas",
+      "category": "Frutas",
+      "unit": "g",
+      "macrosPer100g": {
+        "protein": 0.8,
+        "carbs": 12,
+        "fat": 0.4,
+        "calories": 45
+      }
+    },
+    {
+      "id": "mango-cong",
+      "name": "Mango congelado",
+      "category": "Frutas",
+      "unit": "g",
+      "macrosPer100g": {
+        "protein": 0.8,
+        "carbs": 21,
+        "fat": 0.3,
+        "calories": 85
+      }
+    },
+    {
+      "id": "jitomate",
+      "name": "Jitomate",
+      "category": "Verduras",
+      "unit": "g",
+      "macrosPer100g": {
+        "protein": 1,
+        "carbs": 3,
+        "fat": 0.2,
+        "calories": 18
+      }
+    },
+    {
+      "id": "lechuga",
+      "name": "Lechuga",
+      "category": "Verduras",
+      "unit": "g",
+      "macrosPer100g": {
+        "protein": 1.2,
+        "carbs": 2,
+        "fat": 0.1,
+        "calories": 15
+      }
+    },
+    {
+      "id": "nopales",
+      "name": "Nopales",
+      "category": "Verduras",
+      "unit": "g",
+      "macrosPer100g": {
+        "protein": 1,
+        "carbs": 1.7,
+        "fat": 0.1,
+        "calories": 10
+      }
+    },
+    {
+      "id": "zanahoria",
+      "name": "Zanahoria",
+      "category": "Verduras",
+      "unit": "g",
+      "macrosPer100g": {
+        "protein": 1,
+        "carbs": 10,
+        "fat": 0.2,
+        "calories": 41
+      }
+    },
+    {
+      "id": "mix-verd-ens",
+      "name": "Mix verduras (ensalada)",
+      "category": "Verduras",
+      "unit": "g",
+      "macrosPer100g": {
+        "protein": 2,
+        "carbs": 5,
+        "fat": 0.2,
+        "calories": 30
+      }
+    },
+    {
+      "id": "mix-verd-prim",
+      "name": "Mix verduras (primavera)",
+      "category": "Verduras",
+      "unit": "g",
+      "macrosPer100g": {
+        "protein": 1.5,
+        "carbs": 7,
+        "fat": 0.3,
+        "calories": 35
+      }
+    },
+    {
+      "id": "leche-almendras",
+      "name": "Leche almendras alta proteina",
+      "category": "Bebidas",
+      "unit": "ml",
+      "macrosPer100g": {
+        "protein": 1,
+        "carbs": 1,
+        "fat": 0.7,
+        "calories": 18
+      }
+    },
+    {
+      "id": "crema-cacahuate",
+      "name": "Crema de cacahuate natural",
+      "category": "Grasas y condimentos",
+      "unit": "g",
+      "macrosPer100g": {
+        "protein": 32,
+        "carbs": 11,
+        "fat": 57,
+        "calories": 680
+      }
+    },
+    {
+      "id": "rice-cakes",
+      "name": "Rice cakes",
+      "category": "Grasas y condimentos",
+      "unit": "unidad",
+      "macrosPer100g": {
+        "protein": 1.5,
+        "carbs": 7,
+        "fat": 0.5,
+        "calories": 35
+      }
+    },
+    {
+      "id": "chia",
+      "name": "Chia",
+      "category": "Grasas y condimentos",
+      "unit": "g",
+      "macrosPer100g": {
+        "protein": 20,
+        "carbs": 42,
+        "fat": 31,
+        "calories": 486
+      }
+    },
+    {
+      "id": "salsa-tomate",
+      "name": "Salsa de tomate",
+      "category": "Grasas y condimentos",
+      "unit": "ml",
+      "macrosPer100g": {
+        "protein": 1,
+        "carbs": 3,
+        "fat": 0.1,
+        "calories": 15
+      }
+    },
+    {
+      "id": "barrita-proteina",
+      "name": "Barrita proteina vegana",
+      "category": "Grasas y condimentos",
+      "unit": "unidad",
+      "macrosPer100g": {
+        "protein": 20,
+        "carbs": 30,
+        "fat": 6,
+        "calories": 200
+      }
+    }
+  ],
+  "initialMeals": [
+    {
+      "id": "m-platano-proteina",
+      "name": "Platano con proteina",
+      "category": "shakes",
+      "ingredients": [
+        {
+          "invId": "platano",
+          "amount": 1
+        },
+        {
+          "invId": "proteina-polvo",
+          "amount": 30
+        },
+        {
+          "invId": "leche-almendras",
+          "amount": 250
+        }
+      ]
+    },
+    {
+      "id": "m-batido-fresas",
+      "name": "Batido de fresas",
+      "category": "shakes",
+      "ingredients": [
+        {
+          "invId": "proteina-polvo",
+          "amount": 40
+        },
+        {
+          "invId": "fresas-cong",
+          "amount": 150
+        },
+        {
+          "invId": "leche-almendras",
+          "amount": 250
+        },
+        {
+          "invId": "rice-cakes",
+          "amount": 1
+        }
+      ]
+    },
+    {
+      "id": "m-tofu-empanizado",
+      "name": "Tofu empanizado con ensalada",
+      "category": "fuertes",
+      "ingredients": [
+        {
+          "invId": "tofu",
+          "amount": 150
+        },
+        {
+          "invId": "mix-verd-ens",
+          "amount": 150
+        },
+        {
+          "invId": "jitomate",
+          "amount": 150
+        },
+        {
+          "invId": "lechuga",
+          "amount": 100
+        },
+        {
+          "invId": "crema-cacahuate",
+          "amount": 14
+        }
+      ]
+    },
+    {
+      "id": "m-pasta-soya",
+      "name": "Pasta con soya y nopales",
+      "category": "fuertes",
+      "ingredients": [
+        {
+          "invId": "pasta",
+          "amount": 80
+        },
+        {
+          "invId": "soya-text",
+          "amount": 30
+        },
+        {
+          "invId": "nopales",
+          "amount": 150
+        },
+        {
+          "invId": "salsa-tomate",
+          "amount": 100
+        }
+      ]
+    },
+    {
+      "id": "m-arroz-chicharron",
+      "name": "Arroz con chicharron",
+      "category": "fuertes",
+      "ingredients": [
+        {
+          "invId": "arroz",
+          "amount": 60
+        },
+        {
+          "invId": "chicharron",
+          "amount": 50
+        },
+        {
+          "invId": "zanahoria",
+          "amount": 30
+        },
+        {
+          "invId": "manzana",
+          "amount": 1
+        }
+      ]
+    },
+    {
+      "id": "m-bowl-quinoa",
+      "name": "Bowl de quinoa y garbanzo",
+      "category": "ensaladas",
+      "ingredients": [
+        {
+          "invId": "quinoa",
+          "amount": 60
+        },
+        {
+          "invId": "garbanzos",
+          "amount": 80
+        },
+        {
+          "invId": "mix-verd-ens",
+          "amount": 100
+        },
+        {
+          "invId": "jitomate",
+          "amount": 100
+        },
+        {
+          "invId": "lechuga",
+          "amount": 75
+        },
+        {
+          "invId": "crema-cacahuate",
+          "amount": 14
+        }
+      ]
+    },
+    {
+      "id": "m-smoothie-mango",
+      "name": "Smoothie de mango",
+      "category": "shakes",
+      "ingredients": [
+        {
+          "invId": "proteina-polvo",
+          "amount": 40
+        },
+        {
+          "invId": "mango-cong",
+          "amount": 150
+        },
+        {
+          "invId": "leche-almendras",
+          "amount": 250
+        }
+      ]
+    },
+    {
+      "id": "m-ensalada-lentejas",
+      "name": "Ensalada de lentejas",
+      "category": "ensaladas",
+      "ingredients": [
+        {
+          "invId": "lentejas",
+          "amount": 100
+        },
+        {
+          "invId": "jitomate",
+          "amount": 100
+        },
+        {
+          "invId": "lechuga",
+          "amount": 100
+        },
+        {
+          "invId": "crema-cacahuate",
+          "amount": 14
+        }
+      ]
+    },
+    {
+      "id": "m-barritas-manzana",
+      "name": "Barrita con manzana",
+      "category": "snacks",
+      "ingredients": [
+        {
+          "invId": "barrita-proteina",
+          "amount": 2
+        },
+        {
+          "invId": "manzana",
+          "amount": 1
+        }
+      ]
+    }
+  ]
+}
