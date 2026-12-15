@@ -1,0 +1,95 @@
+.body { display:grid; min-width:0; gap:18px; padding:0; border:0; transition:opacity .15s; }
+.body[aria-busy=true] { opacity:.6; }
+.body button:disabled { cursor:default; }
+.columns { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:18px; align-items:start; }
+.columns > * { min-width:0; }
+.controls, .heading { display:flex; align-items:center; gap:6px; }
+.action, .controls button, .add {
+  display:inline-flex; align-items:center; justify-content:center; gap:6px;
+  color:var(--text-2); border-radius:8px; padding:7px;
+  font:500 12px var(--font-ui); background:var(--surface-2);
+}
+.action:hover, .controls button:hover, .add:hover { color:var(--accent); background:var(--surface-3); }
+.line { padding:12px 8px; text-align:left; border-bottom:1px solid var(--border); }
+.line:last-child { border-color:transparent; }
+.line:hover { background:var(--surface-2); border-radius:10px; }
+.line[data-selected=true] {
+  background:color-mix(in srgb,var(--accent) 8%,var(--surface)); border-color:transparent;
+  border-radius:10px; box-shadow:inset 3px 0 var(--accent);
+}
+
+.line[data-selected=true] > span:first-of-type > span:first-child { color:var(--accent); }
+.session { display:grid; grid-template-columns:minmax(0,1fr); gap:9px; border-top:1px solid var(--border); padding:16px 0; overflow-wrap:anywhere; }
+.heading strong { min-width:0; flex:1; font:600 15px var(--font-display); }
+.session small, .session p, .muted { font:400 13px/1.55 var(--font-ui); color:var(--text-2); }
+.session p { white-space:pre-wrap; }
+.session small, .muted { color:var(--text-3); font-size:12px; }
+.add { width:100%; margin-top:14px; padding:12px; color:var(--accent); border:1px dashed var(--border-2); }
+.line { position:relative; min-width:0; }
+.line .preview { display:flex; align-items:center; gap:4px; min-width:0; }
+.preview > span:first-child { flex:1; min-width:0; margin:0; }
+.tools { display:flex; gap:4px; flex-shrink:0; }
+.tools .action { width:32px; height:32px; }
+.tools .action:last-child:hover { color:var(--danger); }
+@media (hover:hover) and (pointer:fine) {
+  .tools { opacity:0; pointer-events:none; transition:opacity .14s; }
+  .tools:focus-within { transition:none; }
+  .phase:is(:hover,:focus-within) .tools, .session:is(:hover,:focus-within) .tools { opacity:1; pointer-events:auto; }
+}
+.body button:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+.sessionActions, .formActions, .shortcuts, .sports { display:flex; align-items:center; flex-wrap:wrap; gap:8px; }
+.sessionActions:empty { display:none; }
+.sessionActions { margin-top:4px; }
+.sessionActions button {
+  display:inline-flex; align-items:center; gap:7px; min-height:34px; padding:7px 12px;
+  font:600 12px var(--font-ui); border:1px solid var(--border-2); border-radius:9px; color:var(--text-2);
+}
+.sessionActions button:first-child {
+  color:var(--accent); border-color:color-mix(in srgb,var(--accent) 42%,transparent);
+  background:color-mix(in srgb,var(--accent) 9%,transparent);
+}
+.sessionActions button:hover { border-color:currentColor; }
+.editor {
+  font:500 13px var(--font-ui); margin-top:12px; padding:16px; border:1px solid var(--border-2);
+  border-radius:15px; background:var(--surface-2); scroll-margin-top:110px; gap:14px;
+}
+.sectionTitle { display:flex; align-items:center; gap:8px; font:600 16px var(--font-display); }
+.sectionTitle svg, .time svg { color:var(--accent); }
+.editor label, .time, .duration { font:500 12px var(--font-ui); color:var(--text-2); }
+.editor label :is(input,textarea), .time > div {
+  background:var(--surface); border:1px solid var(--border); border-radius:10px;
+  padding:10px 12px; min-height:40px; font:500 13px var(--font-ui); color:var(--text);
+}
+.editor textarea { resize:vertical; }
+.editor label :is(input,textarea):focus { border-color:var(--accent); }
+.time, .duration { display:grid; gap:6px; }
+.time small { color:var(--text-3); font-size:11px; }
+.editor :is(.sports,.shortcuts) button { font-size:12px; border-radius:var(--radius-pill); padding:7px 11px; background:var(--surface); gap:6px; }
+.editor :is(.sports,.shortcuts) button[aria-pressed=true] { color:var(--accent); border-color:currentColor; background:color-mix(in srgb,var(--accent) 10%,transparent); }
+.formActions { border-top:1px solid var(--border); padding-top:14px; justify-content:flex-end; }
+.formActions button { padding:10px 15px; min-height:38px; font-size:13px; border-radius:10px; }
+.formActions button[type=button] { background:transparent; color:var(--text-2); border-color:transparent; }
+@media(max-width:540px) {
+  .editor { padding:12px; }
+  .formActions button { padding-inline:9px; font-size:12px; }
+}
+@media(max-width:1050px) { .columns { grid-template-columns:minmax(0,1fr); } }
+@media(max-width:540px) {
+  .line { gap:8px; }
+  .line span { max-width:100%; }
+  .line > span:last-child > span:first-child { font-size:10px; }
+}
+.time { grid-template-columns: minmax(102px, .75fr) 1fr; align-items:end; gap:12px; }
+.editor .time label { display:block; }
+.clock { display:flex; align-items:center; gap:6px; margin-top:7px; background:var(--surface); border:1px solid var(--border-2); border-radius:12px; padding-inline:10px; }
+.editor .clock input { padding:7px 0; min-width:0; font:600 18px var(--font-mono); border:0; }
+.clock:focus-within { border-color:var(--accent); }
+.hours { display:flex; align-items:center; flex-wrap:wrap; gap:5px; }
+.editor .hours button { padding:6px 8px; font:500 12px var(--font-mono); background:var(--surface); }
+.phaseEditor { padding:4px; }
+.phaseEditor .sectionTitle span { margin-left:auto; color:var(--accent); font:600 12px var(--font-mono); }
+.phaseEditor label { color:var(--text-2); font-size:12px; }
+.phaseEditor label input { border-radius:10px; padding:12px 14px; }
+.phaseEditor .shortcuts button { font-size:12px; padding:8px 10px; border-radius:var(--radius-pill); }
+.dates { display:grid; gap:14px; grid-template-columns:repeat(auto-fit,minmax(min(175px,100%),1fr)); align-items:end; }
+@media(max-width:540px) { .time { grid-template-columns:1fr; } }
