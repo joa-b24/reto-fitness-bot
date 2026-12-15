@@ -1,0 +1,68 @@
+.optional { margin-top:20px; container-type:inline-size; }
+.optional details { border-top:1px solid var(--border); }
+.optional summary {
+  display:flex; align-items:center; gap:8px; padding:14px 0;
+  color:var(--text-2); cursor:pointer; font:500 13px var(--font-ui); list-style:none;
+}
+.optional summary::-webkit-details-marker { display:none; }
+.optional summary small { margin-left:auto; font-size:11px; color:var(--text-3); }
+.optional summary svg { flex-shrink:0; }
+.optional details[open] summary { color:var(--text); }
+.optional details[open] summary svg:first-child { color:var(--ok); }
+.optional details[open] summary svg:last-child { transform:rotate(180deg); }
+.labForm { display:grid; align-items:end; gap:12px; padding:4px 0 18px; }
+.composition { display:grid; gap:20px; padding:6px 0 20px; }
+.composition h4 { display:flex; align-items:center; gap:8px; font:600 14px var(--font-display); margin:0 0 10px; }
+.composition h4 svg { color:var(--ok); }
+.readings { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px 18px; }
+.percent { grid-column:1/-1; display:grid; align-items:center; grid-template-columns:125px minmax(0,1fr); font-size:12px; color:var(--text-2); }
+.composition .reading { display:flex; flex-direction:column; justify-content:space-between; gap:6px; }
+.reading span { display:flex; gap:6px; align-items:center; border-bottom:1px solid var(--border); color:var(--text-3); font-size:11px; }
+.reading span:focus-within { border-color:var(--ok); }
+.composition .reading input {
+  appearance:textfield; width:100%; min-width:0; font:600 16px var(--font-mono); padding:7px 0;
+  color:var(--text); background:transparent; border:0; border-radius:0;
+}
+.composition .reading input:not([type=number]) { font:500 13px/1.5 var(--font-ui); }
+.reading input::-webkit-inner-spin-button { appearance:none; }
+@container (max-width:480px) {
+  .percent { grid-template-columns:minmax(0,1fr); gap:4px; }
+  .readings { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .reading:last-child { grid-column:1/-1; }
+}
+.labForm { grid-template-columns:minmax(0,1.5fr) repeat(2,minmax(0,1fr)) auto; }
+.optional label { font:500 12px var(--font-ui); color:var(--text-2); min-width:0; }
+.optional button { padding:8px; border:0; color:var(--ok); }
+.history { border-top:1px dashed var(--border); padding:14px 0; max-height:200px; overflow:auto; }
+.history h4, .category { font:600 12px var(--font-display); color:var(--text-2); letter-spacing:.06em; text-transform:uppercase; }
+.history > div { display:flex; align-items:baseline; gap:12px; line-height:1.6; margin-top:8px; overflow-wrap:anywhere; }
+.history time { font:11px var(--font-mono); color:var(--text-3); flex-shrink:0; }
+@container (max-width:475px) {
+  .labForm { grid-template-columns:repeat(2,minmax(0,1fr)) auto; }
+  .labForm label:first-child { grid-column:1/-1; }
+}
+.options { display:flex; gap:6px; flex-wrap:wrap; }
+.habits {
+  display:flex; flex-wrap:wrap; gap:10px;
+  --accent:var(--lane-habitos);
+}
+.habits .habit { flex:1 1 max(145px,calc((100% - 20px) / 3)); padding:13px; gap:6px; min-width:0; cursor:default; }
+.habits .habit[data-active=true] {
+  border-color:var(--lane-habitos);
+  background:color-mix(in srgb,var(--lane-habitos) 9%,var(--surface));
+}
+.habits .habitTitle {
+  padding:0; border:0; background:none; width:100%; gap:7px; justify-content:flex-start;
+  text-align:left; font:600 14px var(--font-display); color:var(--text);
+}
+.habitTitle > span:first-of-type { flex:1; min-width:0; overflow-wrap:anywhere; }
+.habitTitle > span:last-child { display:flex; color:var(--text-3); }
+.habitTitle[aria-pressed=true] > span:last-child, .habitTitle > svg { color:var(--lane-habitos); }
+.habitTitle [aria-label="Completado"] svg { fill:var(--lane-habitos); color:var(--surface); }
+.habit > small { margin-bottom:6px; font-size:11px; }
+.habit > :last-child { margin-top:auto; }
+.habit > input { background:var(--surface); font:500 14px var(--font-mono); }
+.habit .options button { padding:6px 9px; font-size:12px; background:var(--surface); overflow-wrap:anywhere; }
+.habit .options button[aria-pressed=true] { color:var(--lane-habitos); background:color-mix(in srgb,var(--lane-habitos) 12%,transparent); }
+.habit input[type=range] + div { font-size:14px; min-width:0; }
+.habit input[type=range] + div input { width:5ch; }

@@ -1,0 +1,18 @@
+{
+  "pasos":         { "inputMin": 50, "max": 100000, "scale": 40000, "step": 50, "integer": true },
+  "agua":          { "max": 5, "step": 0.1 },
+  "calorias":      { "max": 10000, "scale": 4000, "step": 25 },
+  "proteina":      { "max": 500, "scale": 300, "step": 5 },
+  "alimentacion":  { "max": 10, "step": 0.5 },
+  "peso":          { "inputMin": 0.01, "max": 400, "step": 0.1 },
+  "cintura":       { "inputMin": 0.01, "max": 300, "step": 0.5 },
+  "duolingo":      { "max": 10000, "step": 5, "integer": true },
+  "lectura":       { "max": 1440, "step": 5 },
+  "celular":       { "max": 24, "step": 0.5 },
+  "dientes":       { "max": 10, "step": 1, "integer": true },
+  "ducha":         { "max": 10, "step": 1, "integer": true },
+  "sueño":         { "max": 24, "step": 0.1 },
+  "calidad_sueño": { "max": 10, "step": 0.5 },
+  "siesta":        { "max": 1440, "scale": 180, "step": 5 },
+  "mood":          { "max": 5, "step": 1, "integer": true }
+}

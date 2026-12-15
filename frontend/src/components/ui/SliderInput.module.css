@@ -1,10 +1,12 @@
 .wrap {
+  min-width: 0;
   display: flex;
   align-items: center;
   gap: 14px;
 }
 
 .slider {
+  min-width: 0;
   flex: 1;
   appearance: none;
   -webkit-appearance: none;
@@ -48,6 +50,7 @@
 }
 
 .val {
+  white-space: nowrap;
   min-width: 62px;
   text-align: right;
   font-size: 16px;
@@ -55,6 +58,21 @@
   color: var(--text);
   line-height: 1;
 }
+.inline {
+  width: 7ch;
+  padding: 5px 2px;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: inherit;
+  text-align: right;
+  font: inherit;
+  appearance: textfield;
+}
+.inline::-webkit-inner-spin-button, .inline::-webkit-outer-spin-button { appearance: none; }
+.inline:hover, .inline:focus { background: var(--surface-2); }
+.inline:invalid { color: var(--danger); }
+.inline:focus-visible, .slider:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 
 .suffix {
   font-size: 12px;

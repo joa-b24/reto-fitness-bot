@@ -1,3 +1,4 @@
+import { SummaryItem } from '../components/ui/DaySummaryItem'
 import { useState, useMemo } from 'react'
 import { mutate } from 'swr'
 import { Card, CardHeader } from '../components/ui/Card'
@@ -10,7 +11,7 @@ import { Hard75Tasks } from '../components/Hard75'
 import { useHard75, HARD75_KEY_PREFIX } from '../hooks/useHard75'
 import { evalDay, countDone, mergeDay, HARD75_TASKS } from '../lib/hard75'
 import { api } from '../lib/api'
-import { LANES, TODAY as CONST_TODAY, currentWeekNumber } from '../lib/constants'
+import { LANES, currentWeekNumber } from '../lib/constants'
 import USER_PROFILES from '../config/userProfiles.json'
 import HABITS_CONFIG from '../config/habitsConfig.json'
 import styles from './Registro.module.css'
@@ -479,25 +480,6 @@ function DescansoForm({ data, update }) {
   )
 }
 
-// ─── Summary item (sidebar) ───────────────────────────────
-function SummaryItem({ icon, color, label, value, done }) {
-  return (
-    <div className={styles.summaryItem}>
-      <div
-        className={styles.summaryIcon}
-        style={done
-          ? { background: `color-mix(in srgb, ${color} 16%, transparent)`, color, border: 'none' }
-          : {}
-        }
-      >
-        <Icon name={icon} size={14} color={done ? color : 'var(--text-3)'} />
-      </div>
-      <span className={`${styles.summaryLabel} ${done ? styles.summaryLabelDone : ''}`}>{label}</span>
-      <span className={`${styles.summaryVal} mono`}>{value}</span>
-    </div>
-  )
-}
-
 // ─── Coach tips per lane ──────────────────────────────────
 // Hardcoded coach tips — edit here to change the messages shown in the sidebar
 const TIPS = {
@@ -550,7 +532,6 @@ export function Registro({ user }) {
     }
   }
 
-  const activeLaneObj = LANES.find((l) => l.id === activeLane)
   const mealsDone     = Object.values(data.meals).filter(Boolean).length
   const habitsDone    = Object.values(data.habits).filter(Boolean).length
 
