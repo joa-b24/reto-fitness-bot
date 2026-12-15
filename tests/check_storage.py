@@ -22,7 +22,7 @@ class LocalAuth(FakeAuth):
         return result
 
 
-def check(port, password, folder, flow=False):
+def check(port, password, folder, flow=False, test_bot=True):
     def connect(user="fixture"):
         return psycopg.connect(host="127.0.0.1", port=port, dbname="postgres",
                                user=user, password=password, autocommit=True)
@@ -123,9 +123,18 @@ def check(port, password, folder, flow=False):
         assert admin.execute("""SELECT count(*) FROM fitquest.bingo_cells c
             JOIN fitquest.challenge_instances i ON i.id=c.instance_id
             WHERE i.challenge_code='demo-bingo' AND now() BETWEEN i.starts_at AND i.ends_at""").fetchone()==(16,)
+        from scripts.discord_dev import install, sample
+        install(admin, password)
+        with admin.transaction(force_rollback=True):
+            sample(admin)
+            assert admin.execute("SELECT count(*) FROM fitquest.challenges WHERE code NOT LIKE 'demo-%'").fetchone()==(19,)
         with connect("fq_dev_app") as db:
             features(admin, db, Path(folder))
             from check_competition import check as check_competition
             check_competition(admin, db)
             from check_catalog import synthetic
             synthetic(admin)
+            if test_bot:
+                from check_discord import check as check_discord
+                with connect("fq_dev_discord") as registry:
+                    check_discord(admin,registry,db)

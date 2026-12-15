@@ -123,7 +123,7 @@ def main():
                 print("Restauración conciliada")
             elif "--storage" in sys.argv or "--catalog" in sys.argv:
                 from check_storage import check
-                check(port, env["PGPASSWORD"], ROOT, flow="--flow" in sys.argv)
+                check(port, env["PGPASSWORD"], ROOT, flow="--flow" in sys.argv, test_bot="--catalog" not in sys.argv)
                 if "--catalog" in sys.argv:
                     from check_catalog import check_live
                     try:
