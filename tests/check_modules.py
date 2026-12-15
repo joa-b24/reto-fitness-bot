@@ -43,7 +43,24 @@ def check(app, c, admin):
     assert request("nutrition",dict(action="targets",times=times,**targets))["slots"][0]["time"]=="06:17"
     request("nutrition",dict(action="targets",times={**times,assignment["slot"]:"25:90"},**targets),400)
     request("nutrition",dict(action="targets",times={},**targets),400)
-    assert len(menu["slots"])*7==42
+    # Semana independiente. Cada combinación día y horario debe sobrevivir a una nueva lectura.
+    from datetime import timedelta
+    monday=date(2026,4,6)
+    expected=set()
+    for index in range(7):
+        target_day=(monday+timedelta(days=index)).isoformat()
+        for slot in menu["slots"]:
+            expected.add((target_day,slot["id"]))
+            request("nutrition",dict(action="place",slot=slot["id"],id=recipe["id"]),date=target_day)
+    full=request("nutrition",date=monday.isoformat())
+    assert len(full["planned"])==42 and {(r["day"],r["slot_id"]) for r in full["planned"]}==expected
+    assert not request("nutrition",date=(monday+timedelta(days=7)).isoformat())["planned"]
+    replacement=next(r for r in menu["recipes"] if r["id"]!=recipe["id"])
+    changed=request("nutrition",dict(action="place",slot=assignment["slot"],id=replacement["id"]),
+                    date=monday.isoformat())
+    assert len(changed["planned"])==42 and sum(row["recipe_id"]==replacement["id"] for row in changed["planned"])==1
+    request("nutrition",dict(action="place",slot=assignment["slot"],id=None),date=monday.isoformat())
+    assert len(request("nutrition",date=monday.isoformat())["planned"])==41
     food = menu["inventory"][0]
     food["amount"] = 7
     assert request("nutrition",dict(action="ingredient",**food))["inventory"][0]["amount"]==7
@@ -122,8 +139,17 @@ def check(app, c, admin):
     request("goals",dict(measurement,value=4),400)
     shared_id = gid
     request("goals",dict(action="share",id=gid,shared=True))
+    edited=request("goals",dict(action="edit",id=gid,name="Lectura",unit="páginas",target=430))
+    assert next(g for g in edited["goals"] if g["id"]==gid)["current"]==185
+    request("goals",dict(action="state",id=gid,state="archived"))
+    request("goals",dict(action="measure",id=gid,value=10),400)
+    assert c.get("/api/goals?user=demo2",base_url=ORIGIN).status_code==403
+    request("goals",dict(action="state",id=gid,state="active"))
+    request("goals",dict(action="link",id=gid,instance=str(uuid4()),enabled=True),400)
     instance = request("retos")[0]["id"]
-    request("goals",dict(action="link",id=gid,instance=instance,enabled=True))
+    for enabled in (True,False,True):
+        result=request("goals",dict(action="link",id=gid,instance=instance,enabled=enabled))
+        assert next(g for g in result["goals"] if g["id"]==gid)["links"]==([instance] if enabled else [])
     gid = create("steps",0,12,steps=[str(i) for i in range(12)])
     for i in range(6):
         result = request("goals",dict(action="measure",id=gid,position=i+1,done=True))
@@ -138,6 +164,9 @@ def check(app, c, admin):
     request("vision",dict(tipo="meta",titulo="Demo"))
     assert request("vision")[0]["titulo"]=="Demo"
     request("vision",dict(tipo="imagen",titulo="Demo"),400)
+    admin.execute("""INSERT INTO fitquest.hard75_settings VALUES
+        (%s,'2026-01-01',true,'{"lecturaMin":30,"privado":1}')""",(fixture_id(2),))
+    assert request("hard75")["config"]==dict(activo=True,inicio="2026-01-01",lecturaMin=30)
     from io import BytesIO
     from tempfile import TemporaryDirectory
     from PIL import Image
@@ -164,6 +193,7 @@ def check(app, c, admin):
         user = "demo2"
         request("auth/login",dict(account=user,password="fixture"))
         assert request("fotos")==[]
+        assert "config" not in request("hard75")
         assert "foto" not in request("hard75")["days"].get("2026-01-07", {})
         assert c.get(url,base_url=ORIGIN).status_code==403
         assert c.get(url.split("?")[0],base_url=ORIGIN).status_code==403
@@ -181,6 +211,7 @@ def check(app, c, admin):
     assert not other["goals"] and len(other["shared"])==1 and "history" not in other["shared"][0]
     request("goals",dict(action="share",id=shared_id,shared=False),400)
     other = request("nutrition")
+    assert not request("nutrition",date=monday.isoformat())["planned"]
     assert other["slots"][0]["time"]==menu["slots"][0]["time"]
     assert other["targets"]!=targets and not other["planned"] and not other["eaten"]
     request("nutrition",dict(action="place",**assignment),400)
