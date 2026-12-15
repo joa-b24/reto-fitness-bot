@@ -44,7 +44,7 @@ def aggregate(records, day, today):
         "ejercicio": sum(row["minutes"] for row in rows) or None,
         "tipo_ejercicio": ",".join(dict.fromkeys(row["activity"] for row in rows)) or None,
         "sesion_exterior": int(any(row["outdoors"] for row in rows)) if rows else None,
-        "rpe": max((row["rpe"] for row in rows), default=None),
+        "rpe": max((row["rpe"] for row in rows if row["rpe"] is not None), default=None),
     }, None, derived="training")
 
 
@@ -115,7 +115,7 @@ def plan_fields(body):
     return hour,details
 
 
-def change(records, day, today, body):
+def change(records, day, today, body, *, duration_only=False):
     db, uid = records.db, records.uid
     action = body.get("action")
     db.execute("SELECT pg_advisory_xact_lock(hashtextextended(%s,0))", (f"plan/{uid}",))
@@ -200,7 +200,7 @@ def change(records, day, today, body):
     elif action in ("complete","editWorkout"):
         effort, outside = body.get("rpe"), body.get("outdoors")
         notes, km = body.get("notes",""), body.get("km")
-        if (type(effort) not in (int,float) or not 0 <= effort <= 10
+        if ((not duration_only and (type(effort) not in (int,float) or not 0 <= effort <= 10))
                 or (action=="complete" and type(outside) is not bool)
                 or not isinstance(notes,str) or len(notes)>500 or "\x00" in notes
                 or (km is not None and (type(km) not in (float,int) or not 0 <= km <= 10000))):
