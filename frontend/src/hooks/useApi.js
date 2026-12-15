@@ -8,10 +8,6 @@ function buildQuery(params) {
   return q.toString() ? `?${q}` : ''
 }
 
-export function useUsers() {
-  return useSWR('/api/users', fetcher)
-}
-
 export function useRanking(type = 'semanal', top = 10) {
   return useSWR(`/api/ranking?type=${type}&top=${top}`, fetcher, { refreshInterval: 30_000 })
 }

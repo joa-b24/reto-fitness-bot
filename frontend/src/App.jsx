@@ -1,4 +1,5 @@
-import { useState, useEffect, lazy, Suspense } from 'react'
+import { useState, lazy, Suspense } from 'react'
+import { Icon } from './components/ui/Icon'
 import { Sidebar }   from './components/layout/Sidebar'
 import { Topbar }    from './components/layout/Topbar'
 import { MobileNav } from './components/layout/MobileNav'
@@ -13,20 +14,17 @@ import './styles/globals.css'
 
 const SCREENS = { inicio: Inicio, registro: Registro, vision: Vision, plan: Plan, insights: Insights, mas: Mas }
 
-function userFromPath() {
-  const slug = window.location.pathname.replace(/^\//, '').toLowerCase()
-  return USERS.find((u) => u.slug === slug)?.id ?? USERS[0].id
-}
-
-export default function App() {
-  const [screen, setScreen] = useState('inicio')
-  const [user,   setUser]   = useState(userFromPath)
+export default function App({ account, onLogout, onSwitch, screens, initialScreen } = {}) {
+  const [screen, setScreen] = useState(initialScreen || 'inicio')
+  const [user,   setUser]   = useState(account || USERS[0].id)
+  const [collapsed, setCollapsed] = useState(() => localStorage.getItem('fitquest.sidebar')==='hidden')
+  function toggleSidebar() {
+    localStorage.setItem('fitquest.sidebar', collapsed ? 'visible' : 'hidden')
+    setCollapsed(!collapsed)
+  }
+  const [recordDay,setRecordDay] = useState(null)
+  const [profileView,setProfileView] = useState(null)
   const [masTab, setMasTab] = useState('retos')
-
-  useEffect(() => {
-    const u = USERS.find((u) => u.id === user)
-    if (u) history.replaceState(null, '', `/${u.slug}`)
-  }, [user])
 
   function switchUser(id) {
     document.documentElement.classList.add('no-transitions')
@@ -39,29 +37,37 @@ export default function App() {
   }
 
   function navigate(s, tab) {
+    setRecordDay(s==='registro' && typeof tab==='string' ? tab : null)
+    setProfileView(s==='insights' && tab?.key ? tab : null)
     setScreen(s)
     if (s === 'mas') setMasTab(tab || 'retos')
   }
 
-  const Screen = SCREENS[screen] || Inicio
+  const chooseUser = account ? onSwitch && (id => onSwitch(id,screen)) : switchUser
+  const Screen = screens?.[screen] || SCREENS[screen] || Inicio
 
   return (
-    <div className="app-shell">
-      <Sidebar screen={screen} onScreen={navigate} user={user} onUser={switchUser} />
+    <div className="app-shell" data-collapsed={collapsed}>
+      <Sidebar lab={!!screens} screen={screen} onScreen={navigate} user={user} onUser={chooseUser} />
 
+      <button type="button" className="sidebar-toggle" aria-controls="main-sidebar" aria-expanded={!collapsed}
+        aria-label={collapsed?'Mostrar barra lateral':'Ocultar barra lateral'}
+        title={collapsed?'Mostrar barra lateral':'Ocultar barra lateral'} onClick={toggleSidebar}>
+        <Icon name={collapsed?'panel-open':'panel-close'} size={16}/>
+      </button>
       <main className="main-content">
-        <Topbar screen={screen} user={user} onUser={switchUser} />
-        <div className="main-body">
-          <Suspense fallback={<div style={{ padding: '40px', color: 'var(--text-3)' }}>Cargando…</div>}>
+        <Topbar lab={!!screens} onLogout={onLogout} screen={screen} user={user} onUser={chooseUser} />
+        <div key={screen} className={screens ? "main-body lab-route" : "main-body"}>
+          <Suspense fallback={<div className="route-placeholder" role="status" aria-label="Cargando"/>}>
             {screen === 'mas'
-              ? <Mas key={masTab} user={user} onScreen={navigate} defaultTab={masTab} />
-              : <Screen user={user} onScreen={navigate} />
+              ? <Mas key={masTab} user={user} onScreen={navigate} defaultTab={masTab} Goals={screens?.goals} previewExamples={screens?.previewExamples} />
+              : <Screen profileView={profileView} initialDay={recordDay} lab={!!screens} user={user} onScreen={navigate} competition={screens?.competition} agenda={screens?.agenda} />
             }
           </Suspense>
         </div>
       </main>
 
-      <MobileNav screen={screen} onScreen={navigate} />
+      <MobileNav lab={!!screens} screen={screen} onScreen={navigate} />
     </div>
   )
 }

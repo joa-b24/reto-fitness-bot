@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import useSWR, { mutate as globalMutate } from 'swr'
-import { fetcher } from '../lib/api'
-import { Card, CardHeader } from '../components/ui/Card'
+import { api, fetcher } from '../lib/api'
+import { Card } from '../components/ui/Card'
 import { Icon } from '../components/ui/Icon'
 import { Chip } from '../components/ui/Chip'
 import { ProgressBar } from '../components/ui/ProgressBar'
@@ -19,7 +19,50 @@ const TABS = [
 ]
 
 // ── Retos tab ──────────────────────────────────────────────────────────────
-function RetosTab({ user }) {
+function Bingo({ challenge, onClaim }) {
+  const [marked, setMarked] = useState([])
+  const [busy, setBusy] = useState(false)
+  const line = marked.length === 4 && (
+    marked.every(n => Math.floor(n/4) === Math.floor(marked[0]/4)) ||
+    marked.every(n => n%4 === marked[0]%4) ||
+    marked.every(n => n%5 === 0) ||
+    marked.every(n => n > 0 && n < 15 && n%3 === 0)
+  )
+  return <form className={styles.claimBoard} onSubmit={async e => {
+    e.preventDefault()
+    if (!line || busy) return
+    setBusy(true)
+    try { await onClaim(e,challenge.id,marked) } finally { setBusy(false) }
+  }}>
+    <p className={styles.retoDesc}>Marca cuatro minirretos en fila, columna o diagonal. Un bono por tablero.</p>
+    <ol className={styles.board} aria-label="Bingo">
+      {challenge.cells.map((title,n) => {
+        const checked = marked.includes(n)
+        return <li key={n}><button type="button" aria-pressed={checked}
+          disabled={busy || (!checked && marked.length===4)}
+          onClick={()=>setMarked(checked ? marked.filter(x=>x!==n) : [...marked,n])}>
+          {checked && '✓ '}{title}
+        </button></li>
+      })}
+    </ol>
+    <span role="status">{line ? '¡Línea completa!' : marked.length===4 ? 'Sin línea. Desmarca una casilla para cambiarla.' : marked.length+' de 4'}</span>
+    <button type="submit" disabled={!line || busy}>{busy ? 'Guardando…' : 'Registrar bingo'}</button>
+  </form>
+}
+
+function RetosTab({ user, lab }) {
+  const [notice,setNotice] = useState('')
+  async function claim(event, instance, cells) {
+    event.preventDefault()
+    const code = new FormData(event.currentTarget).get('code')
+    try {
+      await api.post('/api/claim',{ user,instance,code,cells })
+      setNotice('Reto registrado')
+      await globalMutate(k=>typeof k==='string' && k.startsWith('/api/'))
+    } catch {
+      setNotice('Revisa la clave, la vigencia y si ya completaste este reto.')
+    }
+  }
   const url = user ? `/api/retos?user=${encodeURIComponent(user)}` : '/api/retos'
   const { data, isLoading } = useSWR(url, fetcher, { refreshInterval: 60_000 })
   const retos = Array.isArray(data) ? data : []
@@ -38,6 +81,7 @@ function RetosTab({ user }) {
 
   return (
     <div className={styles.list}>
+      {lab && notice && <p role="status">{notice}</p>}
       {pendientes.map((r, i) => (
         <div key={r.id || i} className={styles.retoCard}>
           <div className={styles.retoIcon}>
@@ -50,7 +94,15 @@ function RetosTab({ user }) {
                 {r.dias_restantes === 0 ? 'Hoy' : `${r.dias_restantes}d`}
               </span>
             </div>
-            <p className={styles.retoDesc}>{r.descripcion}</p>
+            {lab && r.tipo==='bingo' && r.cells?.length===16
+              ? <Bingo key={user+':'+r.id} challenge={r} onClaim={claim}/>
+              : <>
+                <p className={styles.retoDesc}>{r.descripcion}</p>
+                {lab && <form className={styles.claim} onSubmit={e=>claim(e,r.id)}>
+                  {r.tipo==='bingo' && <input name="code" aria-label="Clave de bingo" placeholder="Clave" required/>}
+                  <button>Registrar cumplimiento</button>
+                </form>}
+              </>}
             <div className={styles.retoMeta}>
               <Icon name="zap" size={11} color="var(--accent)" />
               <span className={styles.retoPts}>{r.puntos} pts</span>
@@ -74,7 +126,7 @@ function RetosTab({ user }) {
                   <span className={styles.retoTipo}>{r.tipo}</span>
                   <span className={styles.retoDone}>✓ Completado</span>
                 </div>
-                <p className={styles.retoDesc}>{r.descripcion}</p>
+                <p className={styles.retoDesc}>{r.tipo==='bingo' && r.cells?.length===16 ? 'Bingo · Línea completada' : r.descripcion}</p>
                 <div className={styles.retoMeta}>
                   <Icon name="zap" size={11} color="var(--ok)" />
                   <span className={styles.retoPts} style={{ color: 'var(--ok)' }}>{r.puntos} pts</span>
@@ -89,10 +141,10 @@ function RetosTab({ user }) {
 }
 
 // ── Logros tab ─────────────────────────────────────────────────────────────
-function LogrosTab({ user }) {
+function LogrosTab({ user, lab, examples }) {
   const url = user ? `/api/logros-usuario?user=${encodeURIComponent(user)}` : null
   const { data, isLoading, mutate } = useSWR(url, fetcher, { revalidateOnFocus: false })
-  const logros = Array.isArray(data) ? data : []
+  const logros = Array.isArray(data) ? data.concat(examples?.achievements || []) : []
   const [syncing, setSyncing] = useState(false)
 
   async function handleSync() {
@@ -126,11 +178,12 @@ function LogrosTab({ user }) {
 
   return (
     <div className={styles.logrosSections}>
+      {examples && <p className="lab-note">Solo los logros con un bono indicado suman puntos al desbloquearse.</p>}
       <div className={styles.logrosTopBar}>
         <span className={styles.logrosGroupLabel} style={{ margin: 0 }}>
           {earned.length}/{logros.length} obtenidos
         </span>
-        <button
+        {!lab && <button
           type="button"
           className={styles.syncBtn}
           onClick={handleSync}
@@ -138,7 +191,7 @@ function LogrosTab({ user }) {
         >
           <Icon name="zap" size={12} color="var(--accent)" />
           {syncing ? 'Verificando…' : 'Sincronizar'}
-        </button>
+        </button>}
       </div>
 
       {earned.length > 0 && (
@@ -188,7 +241,7 @@ function LogroCard({ logro: l, earned }) {
       {!earned && l.valor_req > 0 && (
         <p className={styles.logroDate}>{l.tipo} · {l.criterio} × {l.valor_req}</p>
       )}
-      {l.puntos > 0 && (
+      {l.puntos > 0 && (!earned || l.bonificado!==false) && (
         <p className={styles.logroDate} style={{ color: earned ? 'var(--accent)' : 'var(--text-3)' }}>
           +{l.puntos} pts
         </p>
@@ -198,18 +251,21 @@ function LogroCard({ logro: l, earned }) {
 }
 
 // ── Fotos tab ──────────────────────────────────────────────────────────────
-function FotosTab({ user }) {
+function FotosTab({ user, extended }) {
   const url = user ? `/api/fotos?user=${encodeURIComponent(user)}&tipo=progreso` : null
-  const { data, isLoading } = useSWR(url, fetcher, { revalidateOnFocus: false })
+  const { data, isLoading, error, mutate } = useSWR(url, fetcher, { revalidateOnFocus: false })
   const fotos = Array.isArray(data) ? data : []
 
   if (isLoading) return <div className={styles.empty}>Cargando…</div>
 
+  if (error) return <div className={styles.empty} role="alert">
+    No se pudieron cargar las fotos. <button onClick={()=>mutate()}>Reintentar</button>
+  </div>
   if (fotos.length === 0) return (
     <div className={styles.empty}>
       <Icon name="camera" size={28} color="var(--text-3)" />
       <p>Sin fotos de progreso aún.</p>
-      <p className={styles.emptyHint}>Sube fotos desde la pestaña <strong>Registro</strong>, sección Físico.</p>
+        <p className={styles.emptyHint}>Sube fotos desde <strong>Registro</strong>, sección {extended ? 'Salud' : 'Físico'}.</p>
     </div>
   )
 
@@ -289,10 +345,11 @@ function MetasTab({ user }) {
 }
 
 // ── Checkpoints tab ────────────────────────────────────────────────────────
-function CheckpointsTab({ user }) {
+function CheckpointsTab({ user, examples }) {
   const url = user ? `/api/checkpoints?user=${encodeURIComponent(user)}` : '/api/checkpoints'
   const { data, isLoading } = useSWR(url, fetcher, { revalidateOnFocus: false })
-  const checkpoints = Array.isArray(data) ? data : []
+  const preview = examples && Array.isArray(data) && data.length===0
+  const checkpoints = preview ? examples.checkpoints : Array.isArray(data) ? data : []
 
   if (isLoading) return <div className={styles.empty}>Cargando…</div>
 
@@ -307,10 +364,11 @@ function CheckpointsTab({ user }) {
     </div>
   )
 
-  const CURRENT_WEEK = currentWeekNumber()
+  const CURRENT_WEEK = preview ? examples.week : currentWeekNumber()
 
   return (
     <div className={styles.timeline}>
+      {preview && <p className="lab-note">Timeline de ejemplo · 16 semanas</p>}
       {checkpoints.map((cp, i) => {
         const done = cp.semana < CURRENT_WEEK
         const active = cp.semana === CURRENT_WEEK
@@ -343,22 +401,24 @@ function CheckpointsTab({ user }) {
 }
 
 // ── Main screen ────────────────────────────────────────────────────────────
-export function Mas({ user, defaultTab = 'retos' }) {
+export function Mas({ user, defaultTab = 'retos', Goals, previewExamples, onScreen }) {
+  const examples=previewExamples?.()
   const [tab, setTab] = useState(defaultTab)
   const hard75 = useHard75(user)
 
   const CONTENT = {
-    retos:       <>{hard75.active && <Hard75Detail state={hard75.state} error={hard75.error} />}<RetosTab user={user} /></>,
-    logros:      <LogrosTab user={user} />,
-    fotos:       <FotosTab user={user} />,
-    metas:       <MetasTab user={user} />,
-    checkpoints: <CheckpointsTab user={user} />,
+    retos:       <>{!Goals && hard75.active && <Hard75Detail state={hard75.state} error={hard75.error} />}<RetosTab user={user} lab={!!Goals} /></>,
+    hard75:      hard75.active ? <Hard75Detail state={hard75.state} error={hard75.error} /> : <p className="lab-note">75 Hard no está activo en este perfil de ensayo.</p>,
+    logros:      <LogrosTab user={user} lab={!!Goals} examples={examples}/>,
+    fotos:       <FotosTab user={user} extended={!!Goals} />,
+    metas:       Goals ? <Goals user={user} onScreen={onScreen}/> : <MetasTab user={user} />,
+    checkpoints: <CheckpointsTab user={user} examples={examples}/>,
   }
 
   return (
     <div className={styles.page}>
       <div className={styles.tabs}>
-        {TABS.map((t) => (
+        {(Goals ? [...TABS,{id:'hard75',label:'75 Hard',icon:'flame'}] : TABS).map((t) => (
           <Chip
             key={t.id}
             active={tab === t.id}

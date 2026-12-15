@@ -39,26 +39,29 @@ function getComplianceTier(pct) {
 }
 
 // ─── Timeline ─────────────────────────────────────────────────────────────────
-function ChallengeTimeline({ checkpoints, pesoActual }) {
-  const week      = currentWeekNumber()
-  const day       = currentDayNumber()
-  const totalDays = TOTAL_WEEKS * 7
+function ChallengeTimeline({ checkpoints, pesoActual, season }) {
+  const start = season?.start ?? CHALLENGE_START
+  const end = season?.end ?? CHALLENGE_END
+  const day = season ? 1 + (Date.parse(TODAY)-Date.parse(start))/86400000 : currentDayNumber()
+  const week = season ? Math.ceil(day/7) : currentWeekNumber()
+  const totalDays = season ? 1 + (Date.parse(end)-Date.parse(start))/86400000 : TOTAL_WEEKS * 7
+  const weeks = Math.ceil(totalDays / 7)
   const pct       = Math.min(100, (day / totalDays) * 100)
 
   const nextCpIdx = checkpoints.findIndex((cp) => cp.semana > week && cp.peso_meta != null)
 
   const fmt = (iso) =>
-    new Date(iso).toLocaleDateString('es-MX', { day: 'numeric', month: 'short' })
+    new Date(iso+'T12:00:00').toLocaleDateString('es-MX', { day: 'numeric', month: 'short' })
 
   return (
     <Card>
       <div className={styles.tlHeader}>
         <div>
-          <p className={styles.tlMeta}>Reto 2026 · {TOTAL_WEEKS} semanas</p>
+          <p className={styles.tlMeta}>{season?.label ?? 'Reto 2026'} · {weeks} semanas</p>
           <div className={styles.tlDates}>
-            <span className={`${styles.tlDate} display`}>{fmt(CHALLENGE_START)}</span>
+            <span className={`${styles.tlDate} display`}>{fmt(start)}</span>
             <Icon name="arrow-right" size={13} color="var(--text-3)" />
-            <span className={`${styles.tlDate} display`}>{fmt(CHALLENGE_END)}</span>
+            <span className={`${styles.tlDate} display`}>{fmt(end)}</span>
           </div>
         </div>
         <div className={styles.tlPct}>
@@ -82,8 +85,8 @@ function ChallengeTimeline({ checkpoints, pesoActual }) {
 
         {/* Checkpoint markers */}
         {checkpoints.map((cp, i) => {
-          const cpPct = (cp.semana / TOTAL_WEEKS) * 100
-          const done  = cp.semana <= week
+          const cpPct = cp.position ?? (cp.semana / weeks) * 100
+          const done  = cp.day ? cp.day <= TODAY : cp.semana <= week
           const isNext = i === nextCpIdx
           const delta  = isNext && pesoActual != null && cp.peso_meta != null
             ? (pesoActual - cp.peso_meta)
@@ -233,14 +236,15 @@ function KpiCards({ kpi, streak, weekPoints, checkpoints, laneGoals }) {
 }
 
 // ─── Week Glance ──────────────────────────────────────────────────────────────
-function WeekGlance({ latest, user }) {
+function WeekGlance({ latest, user, onScreen }) {
+  const [selected,setSelected] = useState(null)
   const days = useMemo(() => {
     const userRows = (Array.isArray(latest) ? latest : []).filter((r) => r.Usuario === user)
     const today = TODAY
 
     return DAY_LABELS.map((label, i) => {
-      const d = new Date(WEEK_START)
-      d.setDate(d.getDate() + i)
+      const d = new Date(WEEK_START+"T12:00:00Z")
+      d.setUTCDate(d.getUTCDate() + i)
       const dateStr = d.toISOString().split('T')[0]
       const dayRows = userRows.filter((r) => String(r.Fecha) === dateStr)
 
@@ -255,7 +259,7 @@ function WeekGlance({ latest, user }) {
       return {
         label,
         date: d.toLocaleDateString('es-MX', { day: 'numeric', month: 'short' }),
-        dateStr,
+        dateStr, dayRows,
         today: dateStr === today,
         future: dateStr > today,
         lanes: lanesDone,
@@ -271,7 +275,10 @@ function WeekGlance({ latest, user }) {
           const total = Object.keys(day.lanes).length
           return (
             <div
-              key={i}
+              key={i} role={onScreen ? 'button' : undefined} tabIndex={onScreen && !day.future ? 0 : undefined}
+              aria-disabled={onScreen && day.future || undefined} aria-pressed={onScreen ? selected===i : undefined}
+              onClick={() => {if (onScreen && !day.future) setSelected(selected===i ? null : i)}}
+              onKeyDown={e=>{if (onScreen && ['Enter',' '].includes(e.key)) {e.preventDefault(); e.currentTarget.click()}}}
               className={`${styles.weekDay} ${day.today ? styles.weekDayToday : ''} ${day.future ? styles.weekDayFuture : ''}`}
             >
               {day.today && <span className={`${styles.weekHoy} mono`}>HOY</span>}
@@ -294,6 +301,12 @@ function WeekGlance({ latest, user }) {
           )
         })}
       </div>
+      {selected!=null && <section className={styles.dayDetail}>
+        <CardHeader title={days[selected].label+' · '+days[selected].date}
+          action={<button onClick={()=>onScreen('registro',days[selected].dateStr)}><Icon name="edit" size={14}/> Editar registro</button>}/>
+        <div>{days[selected].dayRows.length ? days[selected].dayRows.map((r,i)=>
+          <span key={i}>{r.Hábito || r.Habito} <b className="mono">{r.Valor ?? r['Valor (L)']}</b></span>) : 'Sin registros todavía'}</div>
+      </section>}
     </Card>
   )
 }
@@ -349,12 +362,13 @@ function LaneSummary({ lanePoints, laneGoals }) {
 }
 
 // ─── Leaderboard ──────────────────────────────────────────────────────────────
-function Leaderboard({ ranking, user }) {
+function Leaderboard({ ranking, user, subtitle, children }) {
   const list = Array.isArray(ranking) ? ranking : []
 
   return (
     <Card>
-      <CardHeader title="Leaderboard" subtitle="Ranking semanal" />
+      <CardHeader title={subtitle ? 'Clasificación' : 'Leaderboard'} subtitle={subtitle || 'Ranking semanal'} />
+      {children}
       {list.length === 0 ? (
         <p className="text-3" style={{ textAlign: 'center', padding: '24px 0' }}>Sin datos</p>
       ) : (
@@ -451,7 +465,7 @@ const ALERT_NAV = {
   'ver logros':     { screen: 'mas', tab: 'logros' },
 }
 
-export function Inicio({ user, onScreen }) {
+export function Inicio({ user, onScreen, competition: Competition, agenda: Agenda }) {
   const { data: ranking }      = useRanking('semanal', 10)
   const { data: latest }       = useLatest(200, user)
   const { data: points }       = usePoints(user, WEEK_START, TODAY)
@@ -471,14 +485,16 @@ export function Inicio({ user, onScreen }) {
     let total  = 0
     const userSeries = points?.series?.[user] || {}
     for (const [habito, entries] of Object.entries(userSeries)) {
-      const laneId = HABIT_LANE[habito.toLowerCase()] || null
+      const code=habito.toLowerCase()
+      const laneId = HABIT_LANE[code] || (Agenda && (code.startsWith('custom-') || code==='foto')?'habitos':
+        Agenda && ['sesiones','sesion_exterior'].includes(code)?'fisico':Agenda && code==='sin_azucar'?'nutricion':null)
       if (!laneId) continue
       const sum = (entries || []).reduce((s, e) => s + (e.puntos || 0), 0)
       lane[laneId] = (lane[laneId] || 0) + sum
       total += sum
     }
     return { lanePoints: lane, weeklyTotal: Math.round(total) }
-  }, [points, user])
+  }, [points, user, Agenda])
 
   // Streak — only days where at least one habit has Cumplido == 1
   const streak = useMemo(() => {
@@ -504,9 +520,10 @@ export function Inicio({ user, onScreen }) {
   return (
     <div className={styles.page}>
       {/* 1. Timeline */}
-      <ChallengeTimeline checkpoints={cpList} pesoActual={kpi?.peso ?? null} />
+      {Agenda ? <Agenda user={user} onScreen={onScreen} Timeline={ChallengeTimeline}/> :
+        <ChallengeTimeline checkpoints={cpList} pesoActual={kpi?.peso ?? null} />}
 
-      {hard75.active && <Hard75Strip state={hard75.state} error={hard75.error} onClick={() => onScreen?.('mas', 'retos')} />}
+      {hard75.active && <Hard75Strip state={hard75.state} error={hard75.error} onClick={() => onScreen?.('mas', Competition ? 'hard75' : 'retos')} />}
 
       {/* 2. KPI Cards */}
       <KpiCards kpi={kpi} streak={streak} weekPoints={weeklyTotal} checkpoints={cpList} laneGoals={laneGoals} />
@@ -534,11 +551,11 @@ export function Inicio({ user, onScreen }) {
       {/* 4. Lane summary + Leaderboard */}
       <div className={styles.mid}>
         <LaneSummary lanePoints={lanePoints} laneGoals={laneGoals} />
-        <Leaderboard ranking={ranking} user={user} />
+        {Competition ? <Competition user={user} Board={Leaderboard} weekly={ranking} /> : <Leaderboard ranking={ranking} user={user} />}
       </div>
 
       {/* 5. Week glance */}
-      <WeekGlance latest={latest} user={user} />
+      <WeekGlance latest={latest} user={user} onScreen={Agenda && onScreen} />
 
       {/* 6. Active retos */}
       {retosList.length > 0 && (

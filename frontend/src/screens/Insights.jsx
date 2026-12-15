@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import useSWR from 'swr'
 import {
-  ResponsiveContainer, LineChart, Line, AreaChart, Area,
+  ResponsiveContainer, AreaChart, Area,
   BarChart, Bar, PieChart, Pie, Cell,
   XAxis, YAxis, Tooltip, CartesianGrid,
 } from 'recharts'
@@ -9,7 +9,7 @@ import { fetcher } from '../lib/api'
 import { Card, CardHeader } from '../components/ui/Card'
 import { Icon } from '../components/ui/Icon'
 import { Chip } from '../components/ui/Chip'
-import { LANES, HABIT_LANE, currentWeekNumber, CHALLENGE_START } from '../lib/constants'
+import { LANES, HABIT_LANE, CHALLENGE_START } from '../lib/constants'
 import styles from './Insights.module.css'
 
 // ── Tooltip custom ─────────────────────────────────────────────────────────
@@ -203,7 +203,6 @@ function HeatmapSection({ user }) {
   if (isLoading) return <div className={styles.chartPlaceholder}>Cargando heatmap…</div>
   if (!habits.length) return <div className={styles.chartPlaceholder}>Sin datos de hábitos</div>
 
-  const DAY_LABELS = ['L', 'M', 'X', 'J', 'V', 'S', 'D']
 
   return (
     <div className={styles.heatmapWrap}>
@@ -299,14 +298,24 @@ const PERIODOS = [
   { id: 'todo',    label: 'Todo'    },
 ]
 
-export function Insights({ user }) {
+function ProfileSummary({user,kpi}) {
+  const {data:waist,error} = useSWR('/api/historia?user='+encodeURIComponent(user)+'&habito=cintura',fetcher)
+  return <Card>
+    <CardHeader title={'Perfil · '+user.toUpperCase()} subtitle="Últimos valores registrados"/>
+    {error ? <p role="alert">Error al leer mediciones.</p> :
+      <p>Peso {kpi?.peso ?? '—'} kg · Cintura {waist?.at(-1)?.valor ?? '—'} cm · {kpi?.puntos_total ?? 0} puntos</p>}
+  </Card>
+}
+
+export function Insights({ user, lab }) {
   const [periodo, setPeriodo] = useState('mes')
 
   const end   = new Date().toISOString().split('T')[0]
+  const endTime = Date.parse(end+'T12:00:00Z')
   const start = periodo === 'semana'
-    ? new Date(Date.now() - 7 * 86400000).toISOString().split('T')[0]
+    ? new Date(endTime - 7 * 86400000).toISOString().split('T')[0]
     : periodo === 'mes'
-      ? new Date(Date.now() - 30 * 86400000).toISOString().split('T')[0]
+      ? new Date(endTime - 30 * 86400000).toISOString().split('T')[0]
       : CHALLENGE_START
 
   const { data: points } = useSWR(
@@ -322,6 +331,7 @@ export function Insights({ user }) {
 
   return (
     <div className={styles.page}>
+      {lab && <ProfileSummary user={user} kpi={kpi}/>}
       {/* Period filter */}
       <div className={styles.filters}>
         {PERIODOS.map((p) => (
@@ -343,6 +353,10 @@ export function Insights({ user }) {
         </Card>
       </div>
 
+      {lab && <Card>
+        <CardHeader title="Cintura" subtitle="cm · evolución" />
+        <HistoriaChart user={user} habito="cintura" color="var(--accent)" unit=" cm" label="Cintura" />
+      </Card>}
       {/* Comparativa y distribución */}
       <div className="grid-2">
         <Card>

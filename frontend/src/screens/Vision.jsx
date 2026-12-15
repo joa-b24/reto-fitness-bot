@@ -22,11 +22,6 @@ const GRADIENTS = [
   'linear-gradient(135deg, #5dd8a822, #5dd8a808)',
 ]
 
-function TileIcon({ tipo }) {
-  const map = { imagen: 'image', cita: 'quote', meta: 'target' }
-  return <Icon name={map[tipo] || 'star'} size={16} color="var(--text-3)" />
-}
-
 function VisionTile({ tile, idx }) {
   const gradient = tile.color
     ? `linear-gradient(135deg, ${tile.color}22, ${tile.color}08)`
@@ -84,10 +79,12 @@ function VisionTile({ tile, idx }) {
 
 const EMPTY_FORM = { tipo: 'imagen', titulo: '', texto: '', autor: '', color: '', url: '' }
 
-export function Vision({ user }) {
+export function Vision({ user, lab }) {
+  const initial = lab ? {...EMPTY_FORM,tipo:'meta'} : EMPTY_FORM
+  const [problem,setProblem] = useState(false)
   const [filter, setFilter] = useState('todas')
   const [adding, setAdding] = useState(false)
-  const [form, setForm]     = useState(EMPTY_FORM)
+  const [form, setForm]     = useState(initial)
   const [saving, setSaving] = useState(false)
   const { data, isLoading, mutate } = useSWR(
     `/api/vision?user=${encodeURIComponent(user)}`,
@@ -103,14 +100,18 @@ export function Vision({ user }) {
     if (!payload.titulo && !payload.texto && !payload.url) return
     setSaving(true)
     try {
-      await fetch('/api/vision', {
+      setProblem(false)
+      const response = await fetch('/api/vision', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload),
       })
-      setForm(EMPTY_FORM)
+      if (!response.ok) throw Error()
+      setForm(initial)
       setAdding(false)
       await mutate()
+    } catch {
+      setProblem(true)
     } finally {
       setSaving(false)
     }
@@ -121,9 +122,11 @@ export function Vision({ user }) {
 
   return (
     <div className={styles.page}>
+      {problem && <p role="alert">No se pudo guardar. Se conserva el borrador.</p>}
+      {lab && <p className="lab-note">En el laboratorio puedes guardar citas y metas de texto. Las imágenes están desactivadas.</p>}
       {/* Mantra card */}
       <div className={styles.mantra}>
-        <div className={styles.mantraLabel}>Mantra de la semana</div>
+        <div className={styles.mantraLabel}>Mantra de la semana {lab && <span className="lab-note">Ejemplo fijo</span>}</div>
         <p className={styles.mantraText}>
           "La disciplina es elegir entre lo que quieres ahora y lo que más quieres."
         </p>
@@ -157,7 +160,7 @@ export function Vision({ user }) {
         <div className={styles.addImgPanel}>
           {/* Tipo */}
           <div className={styles.formRow}>
-            {['imagen', 'cita', 'meta'].map(t => (
+            {(lab ? ['cita','meta'] : ['imagen', 'cita', 'meta']).map(t => (
               <button
                 key={t}
                 type="button"

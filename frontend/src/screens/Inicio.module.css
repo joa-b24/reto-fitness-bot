@@ -488,3 +488,9 @@
 
 .retoPts  { font-size: 13px; font-weight: 600; color: var(--accent); }
 .retoDays { font-size: 11px; color: var(--warn); }
+
+.weekDay[role=button]:not(.weekDayFuture) { cursor:pointer; }
+.weekDay[aria-pressed=true] { outline:1px solid var(--accent); background:var(--surface-3); }
+.dayDetail { margin-top:16px; background:var(--surface-2); padding:16px; border-radius:12px; }
+.dayDetail > div:last-child { display:grid; grid-template-columns:repeat(auto-fit,minmax(140px,1fr)); gap:12px; font-size:13px; }
+.dayDetail button { color:var(--accent); display:flex; gap:6px; align-items:center; }
