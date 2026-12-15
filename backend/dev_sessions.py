@@ -125,6 +125,8 @@ def install(app, call, profile_check=None, admin_check=None):
                 abort(403)
             return
         if session.viewing:
+            if request.endpoint == "discord_settings":
+                abort(403)
             if not g.can_switch:
                 sessions.pop(sid, None)
                 abort(403)
@@ -163,7 +165,7 @@ def install(app, call, profile_check=None, admin_check=None):
             params["user"] = g.account
             request.args = ImmutableMultiDict(params)
         if app.config.get("DEV_FEATURES") and request.endpoint in (
-                "competition", "complete_challenge", "edit", "modules", "planning.api_vision_post"):
+                "competition", "complete_challenge", "edit", "modules", "discord_settings", "planning.api_vision_post"):
             if request.method == "GET" and request.args.getlist("user") == [g.account]:
                 return
             body = request.get_json(silent=True)

@@ -164,23 +164,31 @@ def check(admin, db, folder):
     print("T-06 a T-09 OK: ensayo, clasificaciones, diario y sesiones")
     from check_modules import check as modules
     modules(app,c,admin)
-    from backend.services.discord_link import Pairing, record
+    from backend.services.discord_link import record
     from backend.repositories.dev_postgres import InvalidRecord
     from backend.services.diary import Conflict
     from unittest import TestCase
     case = TestCase()
-    clock = [0]
-    pairing = Pairing(lambda: clock[0])
-    expired = pairing.issue(1)
-    clock[0] += 300
-    with case.assertRaises(PermissionError):
-        pairing.redeem(admin, uid, expired)
-    code = pairing.issue(1)
-    pairing.redeem(admin, uid, code)
-    with case.assertRaises(PermissionError):
-        pairing.redeem(admin, fixture_id(3), code)
-    with case.assertRaises(PermissionError):
-        pairing.redeem(admin, fixture_id(3), pairing.issue(1))
+    from backend.services.discord_link import issue_code
+    post("auth/login", account="demo1", password="fixture")
+    assert get("discord")==dict(available=True,linked=False,enabled=False)
+    post("discord",400,action="enable")
+    old_code=issue_code(admin,7)
+    code=issue_code(admin,7)
+    post("discord",400,action="link",code=old_code)
+    assert post("discord",action="link",code=code)==dict(available=True,linked=True,enabled=False)
+    assert post("discord",action="enable")["enabled"]
+    assert not post("discord",action="disable")["enabled"]
+    assert not post("discord",action="unlink")["linked"]
+    post("discord",400,action="link",code=code)
+    expired=issue_code(admin,1)
+    admin.execute("UPDATE fitquest.discord_codes SET expires_at=now()")
+    post("discord",400,action="link",code=expired)
+    assert post("discord",action="link",code=issue_code(admin,1))["linked"]
+    post("discord",400,action="link",code=issue_code(admin,2))
+    post("auth/login",account="demo2",password="fixture")
+    post("discord",400,user="demo2",action="link",code=issue_code(admin,1))
+    post("auth/login",account="demo1",password="fixture")
     with case.assertRaises(PermissionError):
         record(admin, db, 2, date(2026,3,1), {"pasos":100}, None)
     with case.assertRaises(InvalidRecord):
@@ -274,6 +282,7 @@ def check(admin, db, folder):
     assert c.get("/api/auth/session",base_url=ORIGIN).json["account"]=="admin"
     assert post("auth/switch",password="fixture",**target)["account"]=="demo1"
     post("auth/switch",409,**target)
+    post("discord",403,action="unlink")
     post("training",403,user="admin",action="skip",id=plan)
     get("training")
     assert post("auth/switch",**{"from":"demo1","account":"admin"})["account"]=="admin"

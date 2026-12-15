@@ -107,6 +107,12 @@ def install(app):
             nutrition.save(records, today, data)
         return nutrition.load(records, day)
 
+    @app.route("/api/discord", methods=["GET","POST"])
+    def discord_settings():
+        from backend.services.discord_link import settings
+        data = request.get_json() if request.method=="POST" else {"action":"status"}
+        return settings(request.environ["fq.records"].db,data)
+
     @app.get("/api/competition")
     def competition():
         records = request.environ["fq.records"]
