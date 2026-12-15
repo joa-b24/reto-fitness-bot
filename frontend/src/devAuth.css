@@ -1,0 +1,42 @@
+.dev-login {
+  min-height: 94dvh;
+  display: grid;
+  place-items: center;
+  background: radial-gradient(ellipse at top, #301921, var(--bg) 65%);
+  padding: 20px;
+}
+.dev-login form {
+  width: min(100%, 390px);
+  padding: clamp(22px, 5vw, 36px);
+  background: var(--surface);
+  border-radius: 22px;
+  border: 1px solid var(--border);
+}
+.dev-login strong { font-size: 19px; letter-spacing: -.5px; }
+.dev-login span, .dev-login [role=alert] { color: var(--accent); }
+.dev-login h1 { margin-top: 32px; font-size: 27px; }
+.dev-login p { color: var(--text-2); font-size: 13px; margin-top: 6px; }
+.dev-login label { display: block; margin-top: 22px; }
+.dev-login input, .dev-login button {
+  width: 100%;
+  padding: 13px;
+  font: inherit;
+  margin-top: 7px;
+  border-radius: 10px;
+}
+.dev-login input { background: var(--bg); border: 1px solid var(--border); color: var(--text); }
+.dev-login input:focus-visible { outline: 2px solid var(--accent); }
+.dev-login button { margin-top: 26px; color: var(--bg); background: var(--accent); font-weight: 700; }
+.dev-login button:disabled { opacity: .6; }
+
+.dev-switch { margin:auto; padding:0; border:0; border-radius:22px; background:var(--surface); color:var(--text); }
+.dev-switch::backdrop { background:rgba(0,0,0,.68); }
+.dev-switch .dev-login { min-height:0; padding:0; }
+.dev-switch [type=button] { margin-top:8px; color:var(--text-2); background:var(--surface-2); }
+
+.dev-expiry {
+  position:fixed; bottom:86px; left:50%; transform:translateX(-50%); z-index:100;
+  max-width:90vw; width:max-content; padding:10px 18px; border-radius:16px;
+  background:var(--surface); color:var(--warn); border:1px solid currentColor;
+  font:600 13px/1.5 var(--font-ui); pointer-events:none;
+}
