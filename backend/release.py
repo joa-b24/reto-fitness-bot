@@ -47,8 +47,7 @@ def read_directory(path):
     return directory
 
 
-def create():
-    env = os.environ
+def configuration(env):
     origin, ref, host = (env["FQ_"+key] for key in ("ORIGIN", "REF", "DB_HOST"))
     if (not re.fullmatch(r"https://[a-z0-9.-]+(:[0-9]+)?", origin)
             or not re.fullmatch("[a-z]{20}", ref) or hashlib.sha256(ref.encode()).hexdigest() == DEV_HASH):
@@ -64,8 +63,15 @@ def create():
     opts = dict(host=host, port=5432, dbname="postgres", connect_timeout=8, autocommit=True,
                 user="fq_app" if direct else "fq_app."+ref, password=env["FQ_DB_PASSWORD"],
                 sslmode="verify-full", sslrootcert=env["FQ_CA"], prepare_threshold=None)
-    return application(origin, directory, photos, client(ref+".supabase.co", env["FQ_PUBLISHABLE_KEY"]),
-                       lambda: psycopg.connect(**opts))
+    if not opts["password"] or (opts["sslrootcert"] != "system" and not Path(opts["sslrootcert"]).is_file()):
+        raise ValueError("Falta la credencial de ejecución o el certificado")
+    auth = client(ref+".supabase.co", env["FQ_PUBLISHABLE_KEY"])
+    return origin,directory,photos,auth,opts
+
+
+def create():
+    origin,directory,photos,auth,opts = configuration(os.environ)
+    return application(origin,directory,photos,auth,lambda: psycopg.connect(**opts))
 
 
 class Rows:
@@ -142,6 +148,12 @@ def application(origin, directory, photos, auth, connect):
     def healthz():
         connection().execute("SELECT 1 FROM fitquest.profiles LIMIT 0")
         return {"ok":True}
+
+    @app.after_request
+    def private_headers(response):
+        response.headers["Referrer-Policy"] = "no-referrer"
+        response.headers["X-Content-Type-Options"] = "nosniff"
+        return response
 
     install(app, auth, storage.active, storage.is_admin)
     storage.install(app)
