@@ -1,4 +1,5 @@
-"""Fotos ficticias privadas por cuenta en la demo de un solo proceso."""
+"""Fotos privadas por cuenta y sesión."""
+import re
 from datetime import date
 from io import BytesIO
 from pathlib import Path
@@ -25,23 +26,32 @@ def install(app):
         result = []
         for file in sorted(directory().glob("*.jpg"), reverse=True):
             try:
-                day = date.fromisoformat(file.stem)
+                label, _, asset = file.stem.partition("_")
+                day = date.fromisoformat(label)
             except ValueError:
                 continue
-            if (file.is_symlink() or not file.is_file() or day.isoformat() != file.stem
+            if (file.is_symlink() or not file.is_file() or day.isoformat() != label
+                    or (asset and not re.fullmatch("[a-f0-9]{64}",asset))
                     or day > request.environ["fq.today"]):
                 continue
             result.append(dict(fecha=file.stem, semana=day.isocalendar().week,
-                               url=f"/api/progress-photo/{day}?view={g.photo_scope}"))
+                               url=f"/api/progress-photo/{day}?view={g.photo_scope}" +
+                                   (f"&asset={asset}" if asset else "")))
         return result
 
     app.view_functions["planning.api_fotos_get"] = photos
 
     @app.route("/api/progress-photo/<day>", methods=["GET","POST"])
     def progress_photo(day):
-        if parse_day(day) > request.environ["fq.today"]:
+        asset = request.args.get("asset")
+        if asset is not None and (request.method != "GET" or not re.fullmatch("[a-f0-9]{64}",asset)):
+            abort(404)
+        if day == "vision":
+            if not asset:
+                abort(404)
+        elif parse_day(day).isoformat()!=day or parse_day(day) > request.environ["fq.today"]:
             abort(400)
-        path = directory() / (day+".jpg")
+        path = directory() / (day + ("_"+asset if asset else "") + ".jpg")
         if path.is_symlink():
             abort(404)
         if request.method == "GET":
@@ -50,7 +60,7 @@ def install(app):
             return send_file(path, mimetype="image/jpeg", conditional=False, etag=False)
         if request.content_length is None or request.content_length > 6 * 1024**2:
             abort(413)
-        if path.exists():
+        if path.exists() or any(directory().glob(day+"_*.jpg")):
             abort(409)
         try:
             with Image.open(BytesIO(request.get_data()), formats=["JPEG","PNG","WEBP"]) as img:

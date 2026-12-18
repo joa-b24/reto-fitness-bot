@@ -1,7 +1,7 @@
 """API adicional de la demo con PostgreSQL local, tras el control de sesión."""
 from uuid import UUID
 
-from flask import abort, request
+from flask import abort, g, request
 from psycopg.rows import dict_row
 from psycopg.types.json import Jsonb
 from backend.services import goals, nutrition, diary_details, daily_goals, profile
@@ -27,8 +27,13 @@ def install(app):
     def vision():
         rec = request.environ["fq.records"]
         if request.method == "GET":
-            return [r[0] for r in rec.db.execute("SELECT content FROM fitquest.vision_items "
+            tiles = [r[0] for r in rec.db.execute("SELECT content FROM fitquest.vision_items "
                                                 "WHERE profile_id=%s ORDER BY id",(rec.uid,))]
+            for tile in tiles:
+                ref = tile.pop("reference",None)
+                if ref:
+                    tile["url"] = f"/api/progress-photo/vision?view={g.photo_scope}&asset={ref}"
+            return tiles
         data = request.get_json()
         tile = {k:data.get(k,"") for k in ("tipo","titulo","texto","autor","color")}
         if (tile["tipo"] not in ("meta","cita") or not (tile["titulo"] or tile["texto"])
