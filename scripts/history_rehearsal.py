@@ -147,7 +147,7 @@ def local_only(db):
         raise ValueError("Solo clúster temporal del ensayo")
 
 
-def load(db, facts):
+def load(db, facts, *, release=False):
     local_only(db)
     created = 0
     with db.transaction():
@@ -173,7 +173,8 @@ def load(db, facts):
                 db.execute("INSERT INTO fitquest.health_measurements VALUES (%s,%s,%s,%s,%s)",
                            (*args, f.code, f.value, "kg" if f.code == "peso" else "cm"))
             elif f.kind == "achievement":
-                db.execute("INSERT INTO fitquest.achievements(code,title,rules) VALUES (%s,'Ensayo','{}') "
+                if not release:
+                    db.execute("INSERT INTO fitquest.achievements(code,title,rules) VALUES (%s,'Ensayo','{}') "
                            "ON CONFLICT DO NOTHING", (f.code,))
                 db.execute("INSERT INTO fitquest.user_achievements VALUES (%s,%s,%s)", (f.owner, f.code, f.day))
             elif f.kind == "photo":
@@ -192,15 +193,21 @@ def load(db, facts):
                     raise ValueError("Temporada no resuelta")
                 db.execute("""INSERT INTO fitquest.point_events
                     (season_id,profile_id,day,origin_type,origin_key,rule_key,points)
-                    VALUES (%s,%s,%s,%s,%s,'history',%s)""", (matched[0], *args, f.kind, target, f.points))
+                    VALUES (%s,%s,%s,%s,%s,%s,%s)""", (matched[0], *args, f.kind, target,
+                    rule(f, release), f.points))
             db.execute("INSERT INTO fitquest.migration_records VALUES ('history',%s,%s,%s,%s,now())",
                        (f.key, f.kind, target, f.fingerprint))
             created += 1
-        compare(db, facts)
+        compare(db, facts, release=release)
     return created
 
 
-def compare(db, facts):
+def rule(fact, release):
+    # Una corrección debe actualizar el movimiento original del diario.
+    return "demo" if release and fact.kind == "habit" else "history"
+
+
+def compare(db, facts, *, release=False):
     local_only(db)
     ledger = {key:(kind, target, fingerprint) for key, kind, target, fingerprint in db.execute(
         "SELECT source_key,destination,record_key,fingerprint FROM fitquest.migration_records WHERE source='history'")}
@@ -229,4 +236,4 @@ def compare(db, facts):
     check("SELECT profile_id,earned_on,achievement_code FROM fitquest.user_achievements",
           [(f.owner,f.day,f.code) for f in facts if f.kind=="achievement"])
     check("SELECT profile_id,day,origin_type,origin_key,points,rule_key FROM fitquest.point_events",
-          [(f.owner,f.day,f.kind,ledger[f.key][1],f.points,"history") for f in facts if f.points is not None])
+          [(f.owner,f.day,f.kind,ledger[f.key][1],f.points,rule(f, release)) for f in facts if f.points is not None])

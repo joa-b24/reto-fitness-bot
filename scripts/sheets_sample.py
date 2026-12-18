@@ -105,9 +105,9 @@ def compare(db, rows, identities):
             raise ValueError("Conteos incorrectos")
 
 
-def source(*, history=False, catalog=False):
+def source(*, history=False, catalog=False, inspect_book=None):
     if os.name != "nt" or os.getenv("REQUESTS_CA_BUNDLE"):
-        return read_sheet(history=history, catalog=catalog)
+        return read_sheet(history=history, catalog=catalog, inspect_book=inspect_book)
     import ssl
     from tempfile import TemporaryDirectory
     with TemporaryDirectory() as folder:
@@ -116,12 +116,12 @@ def source(*, history=False, catalog=False):
         bundle.write_text("".join(map(ssl.DER_cert_to_PEM_cert, roots)), encoding="ascii")
         os.environ["REQUESTS_CA_BUNDLE"] = str(bundle)
         try:
-            return read_sheet(history=history, catalog=catalog)
+            return read_sheet(history=history, catalog=catalog, inspect_book=inspect_book)
         finally:
             os.environ.pop("REQUESTS_CA_BUNDLE", None)
 
 
-def read_sheet(*, history=False, catalog=False):
+def read_sheet(*, history=False, catalog=False, inspect_book=None):
     import gspread
     from google.oauth2.service_account import Credentials
     from dotenv import dotenv_values
@@ -141,6 +141,8 @@ def read_sheet(*, history=False, catalog=False):
     books = client.openall(env.get("SHEET_NAME", "Reto Fitness"))
     if len(books) != 1:
         raise ValueError("Se requiere una fuente inequívoca")
+    if inspect_book is not None:
+        return inspect_book(books[0])
     if catalog:
         selected = {}
         for tab in ("Logros","Retos","Recompensas","Castigos"):

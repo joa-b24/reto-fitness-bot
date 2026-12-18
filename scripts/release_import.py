@@ -1,0 +1,75 @@
+"""Adaptador 11B. No acepta un destino remoto ni escribe archivos de origen."""
+from dataclasses import replace
+from psycopg import sql
+from scripts.history_rehearsal import digest, load, prepare, local_only
+from scripts.sheets_sample import read_history
+from scripts.release_aux import convert
+from backend.services.catalog import install_catalog
+
+CATALOG = ("Retos", "Logros", "Recompensas", "Castigos")
+AUX = ("Metas", "Visión", "Plan", "Checkpoints", "RetosHistóricos", "Rachas",
+       "Leaderboard", "Estadísticas")
+
+
+def snapshot(book):
+    history = read_history(book)
+    tabs = {}
+    for tab in (*CATALOG, *AUX):
+        grid = book.worksheet(tab).get_all_values(value_render_option="UNFORMATTED_VALUE")
+        if not grid:
+            if tab in CATALOG:
+                raise ValueError("Catálogo vacío")
+            tabs[tab] = []
+            continue
+        header = [str(cell).strip() for cell in grid[0]]
+        if len(set(header) - {""}) != sum(bool(key) for key in header) and tab in CATALOG:
+            raise ValueError("Encabezados duplicados")
+        tabs[tab] = [{k:v for k,v in zip(header, row) if k} for row in grid[1:] if any(x != "" for x in row)]
+    if history["Logros"] != [[row["ID"], row["Nombre"]] for row in tabs["Logros"]]:
+        raise ValueError("El catálogo cambió durante la lectura")
+    return history, tabs
+
+
+def auxiliary_fingerprint(db):
+    # También detectar ediciones o pérdidas de filas que no cambian el recuento.
+    result = {}
+    for table in ("achievements", "challenges", "reward_catalog", "habit_targets",
+                  "vision_items", "checkpoints", "training_plans", "training_phases",
+                  "planned_sessions", "challenge_instances", "meal_slots"):
+        rows = db.execute(sql.SQL("SELECT to_jsonb(t)::text FROM fitquest.{} t ORDER BY 1")
+                          .format(sql.Identifier(table)))
+        result[table] = digest(rows.fetchall())
+    return digest(result)
+
+
+def migrate(db, history, tabs, accounts):
+    local_only(db)
+    facts, issues = prepare(history, accounts, latest=True)
+    if any(issues[k] for k in ("cuenta_sin_mapa", "pendientes", "logro_sin_referencia_unica",
+                               "sin_correspondencia", "invalidas")):
+        raise ValueError("Correspondencias pendientes")
+    if (len(facts) + issues["revisiones"] + issues["medicion_apartada"] !=
+            sum(len(history[tab]) for tab in ("Datos", "LogrosUsuario", "Fotos"))):
+        raise ValueError("Cobertura incompleta")
+    codes = {digest(str(r["ID"]).strip()): str(r["ID"]).strip() for r in tabs["Logros"]}
+    facts = [replace(f, code=codes[f.code]) if f.kind == "achievement" else f for f in facts]
+    with db.transaction():
+        fingerprint = digest([history, tabs, sorted(accounts.items())])
+        old = db.execute("SELECT fingerprint FROM fitquest.migration_records WHERE source='snapshot'").fetchall()
+        if old and old != [(fingerprint,)]:
+            raise ValueError("Cambio de origen o mapa")
+        if not old:
+            db.execute("INSERT INTO fitquest.migration_records VALUES "
+                       "('snapshot','11B','snapshot','11B',%s,now())", (fingerprint,))
+        if old:
+            actual = auxiliary_fingerprint(db)
+            if db.execute("SELECT fingerprint FROM fitquest.migration_records WHERE source='auxiliary'").fetchall() != [(actual,)]:
+                raise ValueError("Diferencias auxiliares de destino")
+        counts = install_catalog(db, tabs)
+        if not old:
+            auxiliary = convert(db, tabs, accounts)
+            db.execute("INSERT INTO fitquest.migration_records VALUES "
+                       "('auxiliary','11B','auxiliary','11B',%s,now())",(auxiliary_fingerprint(db),))
+            print("Conversión auxiliar", auxiliary)
+        created = load(db, facts, release=True)
+    return facts, issues, counts, created

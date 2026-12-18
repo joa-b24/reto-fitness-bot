@@ -163,6 +163,7 @@ def install(app, call, profile_check=None, admin_check=None):
             abort(403)
         g.photo_scope = session.photo_scope
         if app.config.get("DEV_FEATURES") and request.endpoint == "progress_photo":
+            request.max_content_length = 6 * 1024**2
             if request.method == "GET" and request.args.getlist("view") != [g.photo_scope]:
                 abort(403)
             if request.method == "POST" and request.headers.get("X-FitQuest-Account") != g.account:

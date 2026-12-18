@@ -33,6 +33,20 @@ def validate_directory(directory):
         emails.add(email)
 
 
+def read_directory(path):
+    if path.resolve(strict=True).is_relative_to(ROOT):
+        raise ValueError("El mapa debe permanecer fuera del repositorio")
+
+    def unique(pairs):
+        if len(dict(pairs)) != len(pairs):
+            raise ValueError("Clave duplicada en el directorio")
+        return dict(pairs)
+
+    directory = json.loads(path.read_text(encoding="utf8"), object_pairs_hook=unique)
+    validate_directory(directory)
+    return directory
+
+
 def create():
     env = os.environ
     origin, ref, host = (env["FQ_"+key] for key in ("ORIGIN", "REF", "DB_HOST"))
@@ -46,12 +60,7 @@ def create():
     if (not photos.is_dir() or not path.is_file() or any(p.is_relative_to(ROOT) for p in (photos,path))
             or path.is_relative_to(photos)):
         raise ValueError("Usar ubicaciones privadas independientes fuera del repositorio")
-    def unique(pairs):
-        if len(dict(pairs)) != len(pairs):
-            raise ValueError("Clave duplicada en el directorio")
-        return dict(pairs)
-
-    directory = json.loads(path.read_text(encoding="utf8"), object_pairs_hook=unique)
+    directory = read_directory(path)
     opts = dict(host=host, port=5432, dbname="postgres", connect_timeout=8, autocommit=True,
                 user="fq_app" if direct else "fq_app."+ref, password=env["FQ_DB_PASSWORD"],
                 sslmode="verify-full", sslrootcert=env["FQ_CA"], prepare_threshold=None)
