@@ -11,6 +11,10 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 def main():
+    if "--preview" in sys.argv and set(sys.argv[1:]) != {"--release","--preview"}:
+        raise SystemExit("La vista previa solo admite --release --preview")
+    if "--release-history" in sys.argv and set(sys.argv[1:]) - {"--release-history","--private-map"}:
+        raise SystemExit("No combinar el ensayo privado con otra operación")
     with tempfile.TemporaryDirectory(prefix="fitquest-") as tmp:
         env = {k: v for k, v in os.environ.items()
                if not k.upper().startswith(("PG", "PSQL")) and k.upper() != "PAGER"}
@@ -21,6 +25,7 @@ def main():
         def run(*args):
             subprocess.run(args, env=env, cwd=tmp, check=True,
                            stdin=subprocess.DEVNULL,
+                           stderr=subprocess.DEVNULL if "--release-history" in sys.argv else None,
                            stdout=subprocess.DEVNULL)
 
         with socket.socket() as s:
@@ -33,11 +38,16 @@ def main():
         password.unlink()
         ctl = ("pg_ctl", "-D", data, "-w")
         try:
-            run(*ctl, "-l", log, "-o", f"-h 127.0.0.1 -p {port}", "start")
+            run(*ctl, "-l", log, "-o", f"-h 127.0.0.1 -p {port} -c log_min_error_statement=panic -c log_min_messages=panic", "start")
             client = ("psql", "-X", "-w", "-h", "127.0.0.1", "-p", port,
                       "-U", "fixture", "-d", "postgres", "-v", "ON_ERROR_STOP=1")
             sql_dir = ROOT / "tests" / "sql"
             run(*client, "-f", sql_dir / "bootstrap.sql")
+            if "--release" in sys.argv or "--release-history" in sys.argv:
+                sys.path[:0] = [str(ROOT), str(ROOT / "scripts")]
+                from check_release import check
+                check(port, env["PGPASSWORD"], "--release-history" in sys.argv, Path(tmp), run)
+                return
             run(*client, "-f", ROOT / "scripts" / "supabase_preflight.sql")
             migrations = sorted((ROOT / "migrations").glob("[0-9]*.sql"))
             assert migrations
@@ -132,7 +142,7 @@ def main():
                         raise SystemExit("Catálogo detenido · "+type(exc).__name__) from None
             print(f"PostgreSQL local OK: {len(migrations)} migraciones, rollback, integridad y permisos")
         except Exception:
-            if log.exists() and not {"--sample", "--sample-habits", "--history", "--history-fixture", "--catalog"}.intersection(sys.argv):
+            if log.exists() and not {"--release-history", "--sample", "--sample-habits", "--history", "--history-fixture", "--catalog"}.intersection(sys.argv):
                 print(log.read_text(errors="replace")[-1200:])
             raise
         finally:

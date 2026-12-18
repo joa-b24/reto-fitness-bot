@@ -1,0 +1,242 @@
+"""11A/11B. Entrar únicamente desde check_sql en un clúster desechable."""
+from pathlib import Path
+import traceback
+import sys
+import psycopg
+from check_history import fixture, check_totals
+from scripts.prepare_release import schema
+from scripts.sheets_sample import source
+from scripts.release_import import migrate, snapshot, AUX
+
+
+def check(port, password, live, tmp, run):
+    try:
+        with psycopg.connect(host="127.0.0.1", port=port, user="fixture", password=password,
+                             dbname="postgres", autocommit=True) as db:
+            with db.transaction(force_rollback=True):
+                db.execute(schema())
+            assert db.execute("SELECT to_regnamespace('fitquest')").fetchone() == (None,)
+            with db.transaction():
+                db.execute(schema())
+            db.execute("SET fitquest.rehearsal='on'")
+            assert not db.execute("""SELECT FROM pg_class WHERE relnamespace='fitquest'::regnamespace
+                AND relkind='r' AND NOT relrowsecurity""").fetchall()
+            assert not db.execute("""SELECT FROM pg_roles WHERE rolname IN ('fq_app','fq_discord')
+                AND (rolcanlogin OR rolbypassrls OR rolsuper)""").fetchall()
+            assert db.execute("SELECT count(*) FROM fitquest.profiles").fetchone() == (0,)
+            if live:
+                history, tabs = source(inspect_book=snapshot)
+            else:
+                history = fixture()
+                tabs = dict(Logros=[dict(ID="L1", Nombre="Prueba", Tipo="puntos", Puntos=5)],
+                            Retos=[], Recompensas=[], Castigos=[])
+            names = {r[0] for r in history["Datos"]}
+            ids = [row[0] for row in db.execute("SELECT id FROM auth.users ORDER BY email")]
+            if "--private-map" in sys.argv:
+                if not live:
+                    raise ValueError("El mapa requiere --release-history")
+                from backend.release import read_directory
+                from uuid import UUID
+                import os
+                directory = read_directory(Path(os.environ["FQ_DIRECTORY"]))
+                accounts = {row["legacy"]:UUID(row["uid"]) for row in directory.values()}
+                if len(accounts) != len(directory) or set(accounts) != names:
+                    raise ValueError("El mapa no corresponde a las cuentas históricas")
+                ids = list(accounts.values())
+                for i, uid in enumerate(ids):
+                    db.execute("INSERT INTO auth.users VALUES (%s,%s)",(uid,f"map{i}@example.invalid"))
+                print("Mapa privado validado solo contra el origen")
+            else:
+                assert 1 < len(names) <= len(ids)
+                accounts = dict(zip(sorted(names), ids))
+                print("Identidades sustitutas locales")
+            for i, uid in enumerate(accounts.values()):
+                db.execute("INSERT INTO fitquest.profiles(id,display_name,role) VALUES (%s,%s,%s)",
+                           (uid, f"alias{i}", "admin" if not i else "participant"))
+            with db.transaction():
+                db.execute((Path(__file__).resolve().parents[1]/"release/006_calendar.sql").read_text(encoding="utf8"))
+            facts, issues, counts, created = migrate(db, history, tabs, accounts)
+            assert created == len(facts) and check_totals(db, history, accounts, facts)
+            assert all(n == len(tabs[key]) for key, n in counts.items())
+            _, _, repeated, added = migrate(db, history, tabs, accounts)
+            assert added == sum(repeated.values()) == 0
+            try:
+                migrate(db, history, dict(tabs, drift=True), accounts)
+            except ValueError as error:
+                assert str(error) == "Cambio de origen o mapa"
+            else:
+                raise AssertionError("Cambio de origen aceptado")
+            with db.transaction():
+                db.execute("SET LOCAL ROLE fq_app")
+                assert not db.execute("SELECT FROM fitquest.daily_logs").fetchall()
+                db.execute("SELECT set_config('fitquest.uid',%s,true)", (str(ids[0]),))
+                assert db.execute("SELECT id FROM fitquest.profiles").fetchall() == [(ids[0],)]
+                assert not db.execute("SELECT FROM fitquest.daily_logs WHERE profile_id<>%s", (ids[0],)).fetchall()
+            with db.transaction(force_rollback=True):
+                db.execute("UPDATE fitquest.achievements SET title=title||'!'")
+                try:
+                    migrate(db, history, tabs, accounts)
+                except ValueError as error:
+                    assert str(error) == "Diferencias auxiliares de destino"
+                else:
+                    raise AssertionError("Corrupción auxiliar no detectada")
+            args = ("-h", "127.0.0.1", "-p", port, "-U", "fixture", "-w")
+            dump = tmp / "release.dump"
+            run("pg_dump", *args, "-Fc", "-f", dump, "postgres")
+            run("createdb", *args, "restore_test")
+            run("pg_restore", *args, "-e", "-1", "-d", "restore_test", dump)
+            with psycopg.connect(host="127.0.0.1", port=port, user="fixture", password=password,
+                                 dbname="restore_test", autocommit=True) as restored:
+                restored.execute("SET fitquest.rehearsal='on'")
+                _, _, repeated, added = migrate(restored, history, tabs, accounts)
+                assert added == sum(repeated.values()) == 0 and check_totals(restored, history, accounts, facts)
+                print("Restauración comprobada")
+            if not live:
+                web(db, port, ids)
+            print("Rollback, RLS, repetición y rechazo de cambios OK", len(accounts), created, counts, dict(issues))
+            print("Inventario auxiliar", {key: len(tabs[key]) for key in AUX if key in tabs})
+    except Exception as error:
+        if not live:
+            raise
+        print(type(error).__name__, [(Path(f.filename).name, f.lineno) for f in traceback.extract_tb(error.__traceback__)])
+        raise SystemExit(1) from None
+
+
+def web(db, port, ids):
+    from backend.release import application
+    from psycopg import sql
+    from tempfile import TemporaryDirectory
+    from secrets import token_hex
+    password = token_hex(24)
+    db.execute(sql.SQL("ALTER ROLE fq_app LOGIN PASSWORD {}").format(sql.Literal(password)))
+    directory = {f"alias{i}":dict(uid=str(uid), email=f"alias{i}@example.invalid")
+                 for i,uid in enumerate(ids[:2])}
+
+    code = token_hex(8) if "--preview" in sys.argv else "fixture"
+
+    def auth(path, token=None, body=None):
+        if path == "token?grant_type=password" and body["password"] != code:
+            from backend.supabase_dev import CheckError
+            raise CheckError("Acceso inválido",401)
+        if path.startswith("logout"):
+            return {}
+        name = body.get("refresh_token") or body["email"].split("@")[0]
+        row = directory[name]
+        return dict(user=dict(id=row["uid"], role="authenticated", email=row["email"],
+                              email_confirmed_at=True), expires_in=7200, access_token=name, refresh_token=name)
+
+    def connect():
+        return psycopg.connect(host="127.0.0.1", port=port, user="fq_app", password=password,
+                               dbname="postgres", autocommit=True)
+
+    origin = "https://local.invalid"
+    with TemporaryDirectory() as photos:
+        app = application(origin, directory, photos, auth, connect)
+        app.testing = True
+        c = app.test_client()
+        if "--browser" in sys.argv and "--preview" not in sys.argv:
+            browser(application(origin, directory, photos, auth, connect),Path(photos))
+
+        def get(path):
+            return c.get(path, base_url=origin)
+
+        def post(path, **data):
+            return c.post("/api/auth/"+path, base_url=origin, headers={"Origin":origin}, json=data)
+
+        assert get("/healthz").status_code == get("/").status_code == 200
+        assert get("/api/profile").status_code == 401
+        assert post("login", account="demo1", password=code).status_code == 400
+        response = post("login", account="alias1", password=code)
+        assert response.status_code == 200 and len(response.json["users"]) == 1
+        assert all(flag in response.headers["Set-Cookie"] for flag in ("Secure;", "HttpOnly", "SameSite=Strict"))
+        assert get("/api/profile?user=alias0").status_code == 403
+        for route in ("auth/session","profile","agenda","goals","competition","checkpoints","habit-settings",
+                      "vision","logros-usuario","retos","hard75","fotos","nutrition?day=2026-01-02"):
+            result = get("/api/"+route)
+            assert result.status_code == 200, (route,result.status_code)
+        assert result.json["targets"] == {} and len(result.json["slots"]) == 5
+        from datetime import datetime
+        from zoneinfo import ZoneInfo
+        day = datetime.now(ZoneInfo("America/Mexico_City")).date().isoformat()
+        ranges = dict.fromkeys(("energy","protein","carbs","fat"), [1,2])
+        saved = c.post("/api/nutrition",base_url=origin,headers={"Origin":origin},
+                       json=dict(user="alias1",day=day,action="targets",**ranges))
+        assert saved.json["targets"] == ranges
+        from io import BytesIO
+        from PIL import Image
+        buf = BytesIO()
+        Image.new("RGB",(256,256)).save(buf,format="PNG",compress_level=0)
+        photo = "/api/progress-photo/"+day
+        assert len(buf.getvalue())>65536
+        assert c.post(photo, base_url=origin, data=buf.getvalue(),
+                      headers={"Origin":origin,"X-FitQuest-Account":"alias1"}).status_code == 200
+        url = get("/api/fotos").json[0]["url"]
+        assert get(url).status_code == 200
+        assert post("logout").status_code == 200 and get("/api/auth/session").status_code == 401
+        admin = post("login", account="alias0", password=code).json
+        assert admin["canSwitch"] and len(admin["users"]) == 2
+        assert get(url).status_code == 403 and not get("/api/fotos").json
+        assert get("/api/discord").json["available"]
+        print("Origen HTTPS, acceso, sesión, API, fotos, cierre y administración OK")
+        if "--preview" in sys.argv:
+            app = application(origin,directory,photos,auth,connect)
+            from werkzeug.serving import make_server, WSGIRequestHandler
+
+            class Quiet(WSGIRequestHandler):
+                def log(self, *args):
+                    pass
+
+            app.testing = False
+            app.config["DEV_ORIGIN"] = "http://127.0.0.1:8084"
+            print("Vista previa local sin Supabase · solo datos ficticios · Ctrl+C para salir")
+            print(app.config["DEV_ORIGIN"], "· alias0 (admin) o alias1 · código temporal", code)
+            with make_server("127.0.0.1",8084,app,request_handler=Quiet) as server:
+                server.serve_forever()
+
+
+def browser(app, tmp):
+    import os
+    import shutil
+    import subprocess
+    import threading
+    from flask import request
+    from werkzeug.serving import make_server, WSGIRequestHandler
+
+    class Quiet(WSGIRequestHandler):
+        def log(self, *args):
+            pass
+
+    static = tmp/"client"
+    shutil.copytree(app.config["REACT_BUILD"], static)
+    app.config["REACT_BUILD"] = static
+    hook = "/assets/smoke.js"
+    index = static/"index.html"
+    index.write_text(index.read_text(encoding="utf8").replace("</body>", f'<script src="{hook}"></script></body>'),
+                     encoding="utf8")
+    shutil.copyfile(Path(__file__).with_name("release_browser.js"), static/hook[1:])
+    failures = []
+
+    @app.after_request
+    def inspect(response):
+        if request.path.startswith("/api/") and response.status_code >= 400 and request.path != "/api/auth/session":
+            failures.append((request.path,response.status_code))
+        return response
+
+    server = make_server("127.0.0.1",0,app,request_handler=Quiet)
+    app.config["DEV_ORIGIN"] = f"http://127.0.0.1:{server.server_port}"
+    thread = threading.Thread(target=server.serve_forever,daemon=True)
+    thread.start()
+    try:
+        chrome = Path(os.environ["ProgramFiles"])/"Google/Chrome/Application/chrome.exe"
+        result = subprocess.run([chrome,"--headless","--no-first-run","--disable-background-networking",
+            "--disable-sync","--disable-extensions","--disable-gpu","--window-size=1366,860",
+            "--user-data-dir="+str(tmp/"browser"),"--virtual-time-budget=52000","--dump-dom",
+            app.config["DEV_ORIGIN"]],capture_output=True,timeout=75,check=True)
+        assert not failures, failures
+        stage = result.stdout.split(b'data-step="')[-1].split(b'"')[0][:25]
+        assert b'RELEASE_PASS' in result.stdout, stage
+        print("Navegador de producción OK")
+    finally:
+        server.shutdown()
+        server.server_close()
+        thread.join()
