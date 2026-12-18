@@ -2,6 +2,8 @@
 
 ## FitQuest 2.0 · Sin publicar
 
+- 2026-12-17 · 11A y 11B. Cliente de producción sin perfiles locales ni etiquetas de desarrollo, servidor privado, roles, vista previa 8084, primera configuración nutricional y corrección del límite de fotos. Conciliación y restauración local ampliadas. Sin corte ni publicación.
+
 - 2026-12-15 · Etapas 6–9. Control de versiones de fases y sesiones, horarios de comida individuales, mediciones repetibles sin duplicar acumulados, vínculos verificados y galería privada con gestión de errores.
 - 2026-12-15 · Etapa 10. Adaptador Discord PostgreSQL, vinculación con consentimiento, comandos, bingo en imagen, horarios, avisos privados y reservas persistentes. Ensayo local con transporte simulado. Guía de activación y reversión en PRODUCTION.
 

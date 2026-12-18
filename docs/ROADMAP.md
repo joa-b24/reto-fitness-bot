@@ -83,3 +83,14 @@ FQ-06-03 · P1 · Depende de FQ-06-01/02. Fases por fecha y edición de sesiones
 2026-12-15 · FQ-05-01/02 · [T-08 ampliada](TESTING.md#registro-5) superada en laboratorio. La comprobación de canales reales permanece abierta junto con T-14 hasta conectar el bot a PostgreSQL en FQ-10-01 y autorizar el ensayo. Reversión local mediante la vista y el adaptador anteriores, tras guardar o descartar los borradores. Sin migración de esquema.
 
 2026-12-15 · D-59 autoriza ejecutar conjuntamente 6–10. [T-09 a T-14](TESTING.md#revision-6-10) cubren la entrega local. Para aceptación externa quedan revisar el recorrido en 8083, instalar la ampliación aprobada en desarrollo cuando se autorice, validar el bot en un servidor exclusivo de pruebas y confirmar la distribución privada de mensajes. FQ-11 permanece pendiente de aprobación conforme a [PRODUCTION](PRODUCTION.md).
+
+### 2026-12-17 · FQ-11-01/02 · P0
+
+Prevalece la autorización conjunta de 11A y 11B según D-64. [Procedimientos y reversión](PRODUCTION.md). [Evidencia](TESTING.md#ensayo-11).
+
+| Bloque | Dependencia y trabajos | Criterio y estado |
+|---|---|---|
+| FQ-11-01 · 11A | Base 1–10. release/, backend/release.py, cliente e importador | Esquema reversible, servidor aislado, interfaz sin ejemplos e importación reproducible. Probado localmente. Pendiente cargador definitivo y revisión |
+| FQ-11-01 · 11B | 11A y lectura autorizada. Conciliar, repetir y restaurar | Cero altas al repetir, mapa privado confirmado y excepciones resueltas. Parcial |
+| FQ-11-01 · 11C | Administradora, proyecto, Auth y alojamiento | Destino, roles y recuperación verificados. Sin iniciar |
+| FQ-11-02 · 11D y 11E | 11A–C aceptadas, corte y activación por separado | Conciliación firmada, regreso ensayado y única fuente de escritura. Reservadas |

@@ -1,10 +1,10 @@
 # Transición de FitQuest a producción
 
-**15 de diciembre de 2026 · Etapa 11 pendiente de autorización.** La versión vigente continúa en Sheets. El ensayo de hábitos se ejecuta en una base temporal. Nunca dirigir scripts de demo, semillas, roles de desarrollo, usuarios ficticios ni la copia temporal a producción.
+**17 de diciembre de 2026 · Autorizadas la preparación 11A y conciliación privada 11B.** La versión vigente continúa en Sheets. El ensayo de hábitos se ejecuta en una base temporal. Nunca dirigir scripts de demo, semillas, roles de desarrollo, usuarios ficticios ni la copia temporal a producción.
 
 ## Qué puedes ejecutar hoy
 
-La rama de revisión es `fitquest/etapas-6-10`. Los comandos se ejecutan desde la raíz en PowerShell. Si ya trabajas en esta rama no hace falta cambiar de directorio ni descargar otra copia.
+La rama de revisión es `fitquest/etapas-11a-11b`. Los comandos se ejecutan desde la raíz en PowerShell. Si ya trabajas en esta rama no hace falta cambiar de directorio ni descargar otra copia.
 
 ~~~powershell
 git status --short --branch
@@ -52,19 +52,50 @@ El permiso de desarrollar el adaptador cubrió los ensayos con dobles. La instal
 | Punto de control | Qué aprueba la administradora | Condición para continuar |
 |---|---|---|
 | A · Preparación 11A | Construir migraciones, importador y servidor de producción, probarlos con datos ficticios | Código revisado, simulacro reproducible y salidas de error ensayadas |
-| B · Conciliación privada | Lectura de las hojas y archivos reales que se especifiquen y ensayo temporal aislado | Mapa de identidades validado y excepciones documentadas sin datos personales en Git |
-| C · Infraestructura | Configurar exclusivamente el proyecto fitquest, Auth, roles, almacenamiento, copias y alojamiento acordado | Verificar destino, acceso limitado, presupuesto y restauración |
-| D · Corte 11B | Congelar escrituras, importar datos reales y validar en privado | Repetición sin altas y conciliación firmada. Decidir avanzar o revertir |
-| E · Activación | Publicar la web y habilitar por separado el bot y sus entregas reales | Una sola fuente de escritura y una sola instancia de tareas |
+| B · Conciliación privada 11B | Lectura de las hojas y archivos reales que se especifiquen y ensayo temporal aislado | Mapa de identidades validado y excepciones documentadas sin datos personales en Git |
+| C · Infraestructura 11C | Configurar exclusivamente el proyecto fitquest, Auth, roles, almacenamiento, copias y alojamiento acordado | Verificar destino, acceso limitado, presupuesto y restauración |
+| D · Corte 11D | Congelar escrituras, importar datos reales y validar en privado | Repetición sin altas y conciliación firmada. Decidir avanzar o revertir |
+| E · Activación 11E | Publicar la web y habilitar por separado el bot y sus entregas reales | Una sola fuente de escritura y una sola instancia de tareas |
 
 El permiso de un paso no da por aprobado el siguiente. La validación en fitquest-dev no sustituye una copia restaurada de producción. Mantén fuera del repositorio los identificadores reales, archivos exportados, credenciales y registros de ejecución.
 
-### Entregables que faltan para un arranque de producción
+## Revisión local de 11A y 11B
 
-- Un lote versionado y reversible de esquema y roles, sin cuentas de ensayo, usando como referencia las migraciones y las ampliaciones validadas. Incluir políticas de acceso por participante y archivos privados. Ensayar el lote en una base vacía y sobre una copia restaurada.
-- Un importador con modos de simulación, aplicación y conciliación. Debe leer el mapa privado de UUID, conservar revisiones y crear un informe por lote. Los ensayos de este repositorio no escriben en destinos remotos.
-- Una entrada de aplicación para identidades reales, sesiones y conexiones concurrentes, compilación reproducible del cliente con la interfaz ampliada, HTTPS y almacenamiento persistente de fotos con autorización. La demo depende de módulos de tests, cuentas ficticias y un único proceso. El arranque normal de 1.0 sigue usando Sheets.
-- Definir alojamiento, versión y procedimiento de vuelta atrás. Antes del corte, dejar probados los comandos exactos de migración, inicio, comprobación de salud, pausa y reversión en ese alojamiento. Nunca cambiar la huella del proyecto de desarrollo para apuntarla a producción.
+Desde la raíz, con los mismos requisitos de la regresión. El candidato se compila aparte de 1.0.
+
+~~~powershell
+npm.cmd --prefix frontend run build:release
+.\.venv\Scripts\python.exe -B tests/check_sql.py --release --browser
+.\.venv\Scripts\python.exe -B tests/check_sql.py --release --preview
+~~~
+
+Abrir http://127.0.0.1:8084 en Chrome. Usar alias0 para administración o alias1 para participante con el código temporal de la terminal. Probar cambio de cuenta, Perfil, objetivos nutricionales, Registro, Más y cierre. Ctrl+C descarta la base. Solo datos ficticios. No publicar este puerto ni usar credenciales reales. 8083 conserva los avisos de desarrollo.
+
+Para repetir la conciliación autorizada en un equipo privado con espacio temporal protegido, usar el siguiente comando. No usar en CI.
+
+~~~powershell
+.\.venv\Scripts\python.exe -B tests/check_sql.py --release-history
+~~~
+
+Se usa Sheets en lectura, identidades locales sustitutas, PostgreSQL temporal y una segunda base para restaurar. El proceso muestra conteos, omite las descargas enlazadas y elimina la carpeta temporal al salir normalmente. Las excepciones de [T-15](TESTING.md#ensayo-11) impiden dar por validado el corte.
+
+## 11C reservada a la administradora
+
+Esperar autorización de infraestructura. Nunca usar instaladores de desarrollo en fitquest.
+
+1. Confirmar proyecto, versión, btree_gist en extensions, ausencia de esquema fitquest y roles previos, Auth por invitación, copias recuperables y costes. Mantener fitquest fuera de los esquemas expuestos a la API pública.
+2. Invitar a las participantes y verificar los correos y UUID. Preparar un archivo JSON UTF-8 privado fuera del repositorio. Cada clave es un alias público único de 1 a 32 caracteres que comienza por letra y solo admite letras ASCII minúsculas, números y guion bajo. Su valor es un objeto con uid, email en minúsculas y legacy con la cuenta exacta de Sheets. Nunca incluir contraseñas.
+3. Apuntar FQ_DIRECTORY al archivo de cuentas históricas y añadir --private-map al ensayo --release-history. Verifica formato, unicidad y cobertura contra el origen. Confirmar por separado el mapa contra Auth.
+4. Revisar el SQL generado con el comando siguiente. Solo imprime el lote 001–005. No aplicarlo hasta confirmar el destino y disponer de respaldo. Los roles fq_app y fq_discord nacen sin LOGIN. Habilitarlos con claves independientes por canal privado al activar cada servicio. Separar el rol de instalación. Crear perfiles por UUID con display_name igual al alias y rol explícito. Revisar altas, fechas y franjas de release/006_calendar.sql antes de ejecutarlo una sola vez en transacción tras los perfiles.
+
+~~~powershell
+.\.venv\Scripts\python.exe -B scripts/prepare_release.py
+~~~
+
+5. Elegir alojamiento con HTTPS, proceso WSGI único, host y esquema verificados y volumen privado persistente para fotos con copia cifrada independiente. Configurar de forma privada FQ_ORIGIN (URL HTTPS sin barra final), FQ_REF, FQ_DB_HOST (directo o Session pooler), FQ_CA, FQ_DB_PASSWORD del rol web, FQ_PUBLISHABLE_KEY, FQ_DIRECTORY y FQ_PHOTOS. Evitar registrar consultas, cuerpos o cabeceras.
+6. Tras aprobar la importación y el alojamiento, configurar la fábrica WSGI backend.release:create() y validar GET /healthz, sesiones, aislamiento y edición. Ensayar los comandos de arranque, pausa y recuperación del alojamiento elegido. Nunca publicar el servidor de pruebas.
+
+Antes de 11D faltan el cargador para destino autorizado, la prueba con copia congelada, las excepciones resueltas y aprobación del diferencial. El importador actual solo admite el clúster temporal. Ante fallo previo al commit del esquema usar rollback. Después del commit verificar una restauración en un destino aislado sin borrar el esquema.
 
 ## Repetir el ensayo desde PowerShell
 
@@ -79,7 +110,7 @@ Ejecutar `.\.venv\Scripts\python.exe -B tests/check_sql.py --history-fixture` pa
 ## Antes de tocar producción
 
 1. Completar el importador integral, validar el mapa privado de cuenta antigua a UUID de Auth y cerrar diferencias. Identificar por clave estable cada hecho y cada movimiento independiente. Conservar el original de los agregados que no permitan reconstrucción. Resolver las claves duplicadas comparando historial y puntuación acumulada. Evitar sumar a la vez detalle y totales. Aplicar D-09 sin reasignar premios y D-55 sin otorgar bonos retroactivos.
-2. Preparar y ensayar en una copia aislada una versión de esquema para producción. Partir de migrations/001_core.sql hasta 004_access.sql y separar los cambios estructurales posteriores de catálogos y roles de prueba. Faltan el rol de ejecución definitivo, las políticas de archivos e integración del bot y la entrada de servidor para cuentas reales. Los cuatro archivos base solos son insuficientes.
+2. Revalidar esquema, acceso a fotos e integración del bot en la infraestructura elegida. Los cuatro archivos base solos son insuficientes.
 3. Ejecutar regresión, aislamiento de dos usuarios, paridad web y bot, restauración completa y reaplicación de escrituras posteriores a la copia. No iniciar el corte con diferencias críticas.
 
 ## Ventana de corte reservada a la administradora
