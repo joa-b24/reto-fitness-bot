@@ -1,8 +1,8 @@
 # Estado de FitQuest 2.0
 
-**2026-12-17 · 11A y 11B iniciadas con autorización conjunta.** Candidato en fitquest/etapas-11a-11b. [Pruebas](TESTING.md#ensayo-11) y [guía de 8084 y transición](PRODUCTION.md). 11A probada localmente, pendiente de revisión y cargador para destino definitivo. 11B parcial con Sheets en lectura, identidades sustitutas y restauración local. Sin cambios en Supabase, Sheets, Discord ni despliegues. 6–10 siguen pendientes de aceptación externa.
+**2026-12-17 · 11B en revisión, 11D y 11E preparadas parcialmente en local.** Autorizadas las recomendaciones de conciliación y el trabajo independiente del destino. [Evidencia](TESTING.md#conciliacion-11b) y [procedimiento](PRODUCTION.md). Sheets y archivos de origen leídos sin cambios. Sin escrituras en Supabase, activación de Discord ni despliegue.
 
-**Bloqueos y siguiente acción** · Revisar excepciones T-15 y validar Discord con permiso separado de envíos. La administradora se reserva 11C para infraestructura y mapa de Auth. El rótulo anterior de corte 11B queda sustituido por D-64.
+**Bloqueos y siguiente acción** · Los dos hitos sin titular quedaron aislados, cinco publicaciones seguían vigentes y se utilizaron identidades sustitutas. Acordar el tratamiento final de los hitos. El mapa con UUID reales depende de 11C y se validará antes del corte. No declarar aceptación definitiva de 11B, iniciar infraestructura ni activar servicios. Discord real sigue pendiente de autorización separada. Ver D-67 a D-69.
 
 **Arranque** · [Ensayo ampliado](TESTING.md#ensayo-ampliado) en 8083 con Supabase, laboratorio local en 8082 y 3C en 8081. No repetir la configuración, migración de desarrollo ni el ensayo inicial de 3D.
 

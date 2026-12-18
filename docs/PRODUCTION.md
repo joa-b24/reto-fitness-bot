@@ -1,6 +1,6 @@
 # Transición de FitQuest a producción
 
-**17 de diciembre de 2026 · Autorizadas la preparación 11A y conciliación privada 11B.** La versión vigente continúa en Sheets. El ensayo de hábitos se ejecuta en una base temporal. Nunca dirigir scripts de demo, semillas, roles de desarrollo, usuarios ficticios ni la copia temporal a producción.
+**17 de diciembre de 2026 · Autorizadas 11A, 11B y preparación local de 11D y 11E.** La versión vigente continúa en Sheets. El ensayo de hábitos se ejecuta en una base temporal. Nunca dirigir scripts de demo, semillas, roles de desarrollo, usuarios ficticios ni la copia temporal a producción.
 
 ## Qué puedes ejecutar hoy
 
@@ -77,15 +77,24 @@ Para repetir la conciliación autorizada en un equipo privado con espacio tempor
 .\.venv\Scripts\python.exe -B tests/check_sql.py --release-history
 ~~~
 
-Se usa Sheets en lectura, identidades locales sustitutas, PostgreSQL temporal y una segunda base para restaurar. El proceso muestra conteos, omite las descargas enlazadas y elimina la carpeta temporal al salir normalmente. Las excepciones de [T-15](TESTING.md#ensayo-11) impiden dar por validado el corte.
+Se usa Sheets en lectura, identidades locales sustitutas y PostgreSQL temporal. El proceso prueba el corte en otra base, compara resultados y restaura una copia independiente. Sin --media se omiten las descargas. Al salir normalmente se elimina la carpeta temporal. [Resultados y excepciones](TESTING.md#conciliacion-11b).
+
+Para ensayar también la copia de las fotos y de Visión, ejecutar en el equipo privado con los enlaces de origen autorizados. No conserva archivos migrados al salir.
+
+~~~powershell
+.\.venv\Scripts\python.exe -B tests/check_sql.py --release-history --media
+.\.venv\Scripts\python.exe -B -m scripts.check_deployment
+~~~
+
+El segundo comando comprueba el cliente compilado sin conectar servicios. La prueba --release --browser también incluye un sondeo WSGI local con identidades ficticias. Ningún comando de ensayo cambia el destino de producción.
 
 ## 11C reservada a la administradora
 
 Esperar autorización de infraestructura. Nunca usar instaladores de desarrollo en fitquest.
 
 1. Confirmar proyecto, versión, btree_gist en extensions, ausencia de esquema fitquest y roles previos, Auth por invitación, copias recuperables y costes. Mantener fitquest fuera de los esquemas expuestos a la API pública.
-2. Invitar a las participantes y verificar los correos y UUID. Preparar un archivo JSON UTF-8 privado fuera del repositorio. Cada clave es un alias público único de 1 a 32 caracteres que comienza por letra y solo admite letras ASCII minúsculas, números y guion bajo. Su valor es un objeto con uid, email en minúsculas y legacy con la cuenta exacta de Sheets. Nunca incluir contraseñas.
-3. Apuntar FQ_DIRECTORY al archivo de cuentas históricas y añadir --private-map al ensayo --release-history. Verifica formato, unicidad y cobertura contra el origen. Confirmar por separado el mapa contra Auth.
+2. Invitar a las participantes y verificar los correos y UUID. Preparar un archivo JSON UTF-8 privado fuera del repositorio. Cada clave es un alias público único de 1 a 32 caracteres que comienza por letra y solo admite letras ASCII minúsculas, números y guion bajo. Su valor es un objeto con uid, email en minúsculas, role (admin o participant) y legacy con la cuenta exacta de Sheets. Nunca incluir contraseñas.
+3. Apuntar FQ_DIRECTORY al archivo de cuentas históricas y añadir --private-map al ensayo --release-history. Verifica formato, unicidad, exactamente una administradora y cobertura contra el origen. Nunca inferir el rol por orden de las filas. Confirmar por separado el mapa contra Auth.
 4. Revisar el SQL generado con el comando siguiente. Solo imprime el lote 001–005. No aplicarlo hasta confirmar el destino y disponer de respaldo. Los roles fq_app y fq_discord nacen sin LOGIN. Habilitarlos con claves independientes por canal privado al activar cada servicio. Separar el rol de instalación. Crear perfiles por UUID con display_name igual al alias y rol explícito. Revisar altas, fechas y franjas de release/006_calendar.sql antes de ejecutarlo una sola vez en transacción tras los perfiles.
 
 ~~~powershell
@@ -95,7 +104,12 @@ Esperar autorización de infraestructura. Nunca usar instaladores de desarrollo 
 5. Elegir alojamiento con HTTPS, proceso WSGI único, host y esquema verificados y volumen privado persistente para fotos con copia cifrada independiente. Configurar de forma privada FQ_ORIGIN (URL HTTPS sin barra final), FQ_REF, FQ_DB_HOST (directo o Session pooler), FQ_CA, FQ_DB_PASSWORD del rol web, FQ_PUBLISHABLE_KEY, FQ_DIRECTORY y FQ_PHOTOS. Evitar registrar consultas, cuerpos o cabeceras.
 6. Tras aprobar la importación y el alojamiento, configurar la fábrica WSGI backend.release:create() y validar GET /healthz, sesiones, aislamiento y edición. Ensayar los comandos de arranque, pausa y recuperación del alojamiento elegido. Nunca publicar el servidor de pruebas.
 
-Antes de 11D faltan el cargador para destino autorizado, la prueba con copia congelada, las excepciones resueltas y aprobación del diferencial. El importador actual solo admite el clúster temporal. Ante fallo previo al commit del esquema usar rollback. Después del commit verificar una restauración en un destino aislado sin borrar el esquema.
+### Controles antes de 11D y 11E
+
+- Con el directorio privado confirmado, repetir --release-history --private-map --media. Resolver los dos hitos sin titular o aprobar mantenerlos aislados. Detener la generación de nuevos retos de 1.0 en la ventana autorizada, dejar vencer los vigentes y exigir cero publicaciones sin cerrar al repetir con la fuente congelada.
+- El cargador de 11D solo acepta bases temporales locales. Comprueba el catálogo, bloquea el destino, simula con rollback, aplica en transacción y compara cada tabla. No mezclar los perfiles y el calendario de una carga completa con altas manuales duplicadas. Antes de usar un destino real faltan la conexión al destino autorizado, las comprobaciones de identidad contra Auth, el respaldo recuperable de archivos y el ensayo del diferencial. Ante fallo previo al commit usar rollback. Tras el commit verificar una restauración aislada.
+- Después de configurar la infraestructura, añadir --config a la comprobación de despliegue para validar variables, directorio y escritura temporal en el volumen privado. Solo con autorización de 11E usar --smoke en su lugar. Este último conecta con el destino configurado, ejecuta la fábrica WSGI y comprueba salud, interfaz, bloqueo anónimo y rechazo de otro origen sin publicar puertos. No comprueba el proxy HTTPS ni el acceso real de una participante.
+- No habilitar Discord junto con el arranque web. Requiere su propia prueba real y autorización de entrega.
 
 ## Repetir el ensayo desde PowerShell
 

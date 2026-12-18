@@ -91,6 +91,7 @@ Prevalece la autorización conjunta de 11A y 11B según D-64. [Procedimientos y 
 | Bloque | Dependencia y trabajos | Criterio y estado |
 |---|---|---|
 | FQ-11-01 · 11A | Base 1–10. release/, backend/release.py, cliente e importador | Esquema reversible, servidor aislado, interfaz sin ejemplos e importación reproducible. Probado localmente. Pendiente cargador definitivo y revisión |
-| FQ-11-01 · 11B | 11A y lectura autorizada. Conciliar, repetir y restaurar | Cero altas al repetir, mapa privado confirmado y excepciones resueltas. Parcial |
+| FQ-11-01 · 11B | 11A y lectura autorizada. Conciliar, repetir y restaurar | [Ensayo local verificado](TESTING.md#conciliacion-11b). Aceptación pendiente por mapa privado, hitos sin titular y retos vigentes |
 | FQ-11-01 · 11C | Administradora, proyecto, Auth y alojamiento | Destino, roles y recuperación verificados. Sin iniciar |
-| FQ-11-02 · 11D y 11E | 11A–C aceptadas, corte y activación por separado | Conciliación firmada, regreso ensayado y única fuente de escritura. Reservadas |
+| FQ-11-02 · 11D | Preparación local autorizada. Corte tras aceptación 11A–C | Transferencia y rollback probados localmente. Pendiente fuente congelada, destino verificado, conciliación firmada y permiso de corte |
+| FQ-11-02 · 11E | Preparación local autorizada. Activación tras 11D | Cliente y sondeo WSGI locales probados. Pendientes alojamiento, HTTPS, permisos de activación y única fuente de escritura |
