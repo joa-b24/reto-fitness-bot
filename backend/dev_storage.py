@@ -1,4 +1,4 @@
-"""Puente transaccional exclusivo del servidor local de un hilo."""
+"""Puente transaccional. Una conexión por contexto de solicitud."""
 import psycopg
 from flask import abort, g, request
 
@@ -27,14 +27,14 @@ class Ranking:
 
 
 class Storage:
-    def __init__(self, connection, extended=False):
+    def __init__(self, connection, extended=False, *, release=False):
         self.db = connection
         self.extended = extended
         if not self.db.autocommit or not self.db.execute("""
-            SELECT current_user='fq_dev_app' AND NOT rolsuper AND NOT rolbypassrls
+            SELECT current_user=%s AND NOT rolcreatedb AND NOT rolcreaterole AND NOT rolsuper AND NOT rolbypassrls
             FROM pg_roles WHERE rolname=current_user
-        """).fetchone()[0]:
-            raise RuntimeError("Se requiere el rol limitado de desarrollo")
+        """, ("fq_app" if release else "fq_dev_app",)).fetchone()[0]:
+            raise RuntimeError("Se requiere el rol limitado de la aplicación")
 
     def active(self, uid, account):
         with self.db.transaction():
@@ -61,7 +61,7 @@ class Storage:
 
         @app.errorhandler(psycopg.Error)
         def unavailable(_):
-            return {"error": "Almacenamiento de ensayo no disponible"}, 503
+            return {"error": "Almacenamiento no disponible"}, 503
 
         @app.before_request
         def begin():

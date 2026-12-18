@@ -65,7 +65,7 @@ def load(records, day):
                             "profile_id=%s AND day BETWEEN %s AND %s AND consumed",params).fetchall()
         targets = cur.execute("SELECT energy,protein,carbs,fat FROM fitquest.nutrition_targets "
                               "WHERE profile_id=%s AND validity @> %s::date",(records.uid,day)).fetchone()
-        bounds = {k:[float(r.lower),float(r.upper)] for k,r in targets.items()}
+        bounds = {k:[float(r.lower),float(r.upper)] for k,r in (targets or {}).items() if r and r.lower is not None and r.upper is not None}
         return dict(monday=monday.isoformat(),slots=slots,inventory=inventory,recipes=menu(records),
                     planned=plan,eaten=eaten,targets=bounds)
 
@@ -97,8 +97,11 @@ def save(records, today, body, *, defer=False, recipes=None):
             if not isinstance(pair,list) or len(pair)!=2 or number(pair[0])>=number(pair[1]):
                 raise InvalidRecord()
             intervals.append(Range(Decimal(str(pair[0])),Decimal(str(pair[1])),bounds="[]"))
-        db.execute("UPDATE fitquest.nutrition_targets SET energy=%s,protein=%s,carbs=%s,fat=%s "
+        updated = db.execute("UPDATE fitquest.nutrition_targets SET energy=%s,protein=%s,carbs=%s,fat=%s "
                    "WHERE profile_id=%s AND validity @> %s::date", (*intervals,uid,today))
+        if not updated.rowcount:
+            db.execute("""INSERT INTO fitquest.nutrition_targets(profile_id,validity,energy,protein,carbs,fat)
+                          VALUES (%s,daterange(%s,NULL),%s,%s,%s,%s)""", (uid,today,*intervals))
     elif action=="ingredient":
         amount,unit = number(body.get("amount")),body.get("unit")
         if unit not in ("g","ml","unidad"):

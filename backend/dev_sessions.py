@@ -1,4 +1,4 @@
-"""Autenticación solo para la demo local 3C, un proceso y un hilo."""
+"""Sesiones de servidor para un proceso. Serializar peticiones de la misma sesión."""
 from dataclasses import dataclass, field
 from secrets import token_urlsafe
 from time import monotonic
@@ -27,13 +27,14 @@ class Session:
     photo_scope: str = field(default_factory=lambda: token_urlsafe(12))
     linked: dict = field(default_factory=dict)
     viewing: str | None = None
+    email: str | None = field(default=None, repr=False)
 
 
 def validate(user, session):
     if not isinstance(user, dict):
         raise CheckError("Identidad inválida", 401)
     if (user.get("id") != str(session.uid) or user.get("role") != "authenticated"
-            or user.get("email") != session.name + "@fitquest.example"
+            or user.get("email") != (session.email or session.name + "@fitquest.example")
             or user.get("is_anonymous") or not user.get("email_confirmed_at")):
         raise CheckError("Identidad inválida", 401)
 
@@ -56,6 +57,8 @@ def verify(call, session):
 
 def install(app, call, profile_check=None, admin_check=None):
     sessions = {}
+    directory = app.config.get("FQ_DIRECTORY")
+    accounts = tuple(directory) if directory else ACCOUNTS
     cookie = app.config.get('DEV_COOKIE', COOKIE)
     app.config["MAX_CONTENT_LENGTH"] = 65536
 
@@ -71,13 +74,16 @@ def install(app, call, profile_check=None, admin_check=None):
         return all(results)
 
     def can_switch(root):
-        return bool(app.config.get("DEV_FEATURES") and root.name == "admin"
+        return bool(app.config.get("DEV_FEATURES") and (directory or root.name == "admin")
                     and admin_check and admin_check(root.uid))
 
     def identity_data(root):
         data = {"account": root.viewing or root.name}
         if g.get("can_switch"):
             data["canSwitch"] = True
+        if directory:
+            data["users"] = [dict(id=name, label=name, initials=name[:2].upper(), slug=name)
+                             for name in accounts if name == root.name or g.get("can_switch")]
         response = jsonify(data)
         active = root.linked[root.viewing] if root.viewing else root
         remaining = min(root.expires, active.expires) - monotonic()
@@ -101,7 +107,7 @@ def install(app, call, profile_check=None, admin_check=None):
             if request.path == "/" or request.path.startswith("/assets/"):
                 return
             abort(404)
-        if request.endpoint == "login":
+        if request.endpoint in ("login", "healthz"):
             return
         sid = request.cookies.get(cookie)
         session = sessions.get(sid)
@@ -118,6 +124,9 @@ def install(app, call, profile_check=None, admin_check=None):
                     sessions.pop(sid, None)
                 raise
         g.root = session
+        if directory and request.endpoint == "identity" and not profile_check(session.uid, session.name):
+            sessions.pop(sid, None)
+            abort(403)
         if session.viewing or request.endpoint in ("switch_account", "identity"):
             g.can_switch = can_switch(session)
         if request.endpoint == "switch_account":
@@ -183,8 +192,9 @@ def install(app, call, profile_check=None, admin_check=None):
         abort(403)
 
     def authenticate(name, password, now):
+        email = directory[name]["email"] if directory else name + "@fitquest.example"
         result = call("token?grant_type=password", body={
-            "email": name + "@fitquest.example", "password": password})
+            "email": email, "password": password})
         token = result.get("access_token")
         if not isinstance(token, str) or not token:
             abort(401)
@@ -194,7 +204,9 @@ def install(app, call, profile_check=None, admin_check=None):
             refresh = result["refresh_token"]
             if not isinstance(refresh, str) or not refresh:
                 abort(401)
-            session = Session(name, uid, token, refresh, now + ttl, now)
+            session = Session(name, uid, token, refresh, now + ttl, now, email=email)
+            if directory and str(uid) != directory[name]["uid"]:
+                abort(403)
             validate(result["user"], session)
             if profile_check and not profile_check(uid, name):
                 abort(403)
@@ -212,7 +224,7 @@ def install(app, call, profile_check=None, admin_check=None):
     def switch_account():
         root = g.root
         data = request.get_json(silent=True)
-        if not isinstance(data, dict) or data.get("account") not in ACCOUNTS:
+        if not isinstance(data, dict) or data.get("account") not in accounts:
             abort(400)
         if data.get("from") != (root.viewing or root.name):
             abort(409)
@@ -246,12 +258,12 @@ def install(app, call, profile_check=None, admin_check=None):
         if not isinstance(data, dict):
             abort(400)
         name, password = data.get("account"), data.get("password")
-        if name not in ACCOUNTS or not isinstance(password, str) or not password:
+        if name not in accounts or not isinstance(password, str) or not password:
             abort(400)
         now = monotonic()
         for key, old in list(sessions.items()):
             if old.expires <= now:
-                sessions.pop(key)
+                sessions.pop(key, None)
         if len(sessions) >= 32:
             abort(429)
         session, ttl = authenticate(name, password, now)
@@ -262,7 +274,7 @@ def install(app, call, profile_check=None, admin_check=None):
         sid = token_urlsafe(32)
         sessions[sid] = session
         response = identity_data(session)
-        response.set_cookie(cookie, sid, httponly=True, samesite="Strict", max_age=ttl, path="/api")
+        response.set_cookie(cookie, sid, secure=bool(directory), httponly=True, samesite="Strict", max_age=ttl, path="/api")
         return response
 
     @app.get("/api/auth/session")
@@ -273,7 +285,7 @@ def install(app, call, profile_check=None, admin_check=None):
     def logout():
         session = sessions.pop(request.cookies.get(cookie), None)
         response = jsonify(closed=True, remote=not session or close(session))
-        response.delete_cookie(cookie, path="/api")
+        response.delete_cookie(cookie, path="/api", secure=bool(directory))
         return response
 
     @app.after_request
