@@ -11,9 +11,13 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 def main():
+    if not __debug__:
+        raise SystemExit("Las verificaciones requieren Python sin optimización")
+    if {"--media","--private-map"}.intersection(sys.argv) and "--release-history" not in sys.argv:
+        raise SystemExit("Se requiere --release-history")
     if "--preview" in sys.argv and set(sys.argv[1:]) != {"--release","--preview"}:
         raise SystemExit("La vista previa solo admite --release --preview")
-    if "--release-history" in sys.argv and set(sys.argv[1:]) - {"--release-history","--private-map"}:
+    if "--release-history" in sys.argv and set(sys.argv[1:]) - {"--release-history","--private-map","--media"}:
         raise SystemExit("No combinar el ensayo privado con otra operación")
     with tempfile.TemporaryDirectory(prefix="fitquest-") as tmp:
         env = {k: v for k, v in os.environ.items()

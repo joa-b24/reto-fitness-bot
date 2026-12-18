@@ -24,6 +24,9 @@ def check(port, password, live, tmp, run):
             assert not db.execute("""SELECT FROM pg_roles WHERE rolname IN ('fq_app','fq_discord')
                 AND (rolcanlogin OR rolbypassrls OR rolsuper)""").fetchall()
             assert db.execute("SELECT count(*) FROM fitquest.profiles").fetchone() == (0,)
+            assert not db.execute("""SELECT 1 FROM pg_roles WHERE rolname IN
+                ('fq_app','fq_discord','anon','authenticated') AND
+                has_table_privilege(rolname,'fitquest.legacy_archive','SELECT')""").fetchone()
             if live:
                 history, tabs = source(inspect_book=snapshot)
             else:
@@ -42,6 +45,10 @@ def check(port, password, live, tmp, run):
                 accounts = {row["legacy"]:UUID(row["uid"]) for row in directory.values()}
                 if len(accounts) != len(directory) or set(accounts) != names:
                     raise ValueError("El mapa no corresponde a las cuentas históricas")
+                identities = {UUID(row["uid"]):(alias,row["role"]) for alias,row in directory.items()}
+                if (sum(role=="admin" for _,role in identities.values())!=1 or
+                        any(role not in ("admin","participant") for _,role in identities.values())):
+                    raise ValueError("Revisar los roles del mapa privado")
                 ids = list(accounts.values())
                 for i, uid in enumerate(ids):
                     db.execute("INSERT INTO auth.users VALUES (%s,%s)",(uid,f"map{i}@example.invalid"))
@@ -50,12 +57,19 @@ def check(port, password, live, tmp, run):
                 assert 1 < len(names) <= len(ids)
                 accounts = dict(zip(sorted(names), ids))
                 print("Identidades sustitutas locales")
-            for i, uid in enumerate(accounts.values()):
+                identities = {uid:(f"alias{i}", "admin" if not i else "participant")
+                              for i,uid in enumerate(accounts.values())}
+            args = ("-h", "127.0.0.1", "-p", port, "-U", "fixture", "-w")
+            baseline = tmp / "before.dump"
+            run("pg_dump", *args, "-Fc", "-f", baseline, "postgres")
+            for uid in accounts.values():
                 db.execute("INSERT INTO fitquest.profiles(id,display_name,role) VALUES (%s,%s,%s)",
-                           (uid, f"alias{i}", "admin" if not i else "participant"))
+                           (uid,*identities[uid]))
             with db.transaction():
                 db.execute((Path(__file__).resolve().parents[1]/"release/006_calendar.sql").read_text(encoding="utf8"))
             facts, issues, counts, created = migrate(db, history, tabs, accounts)
+            from scripts.release_audit import audit
+            audit(db,tabs,accounts,facts,history)
             assert created == len(facts) and check_totals(db, history, accounts, facts)
             assert all(n == len(tabs[key]) for key, n in counts.items())
             _, _, repeated, added = migrate(db, history, tabs, accounts)
@@ -80,7 +94,25 @@ def check(port, password, live, tmp, run):
                     assert str(error) == "Diferencias auxiliares de destino"
                 else:
                     raise AssertionError("Corrupción auxiliar no detectada")
-            args = ("-h", "127.0.0.1", "-p", port, "-U", "fixture", "-w")
+            if live and "--media" in sys.argv:
+                from scripts.release_media import prepare_images, verify_images
+                from shutil import copytree
+                manifest = prepare_images(tmp/"images", history, tabs, accounts)
+                copytree(tmp/"images",tmp/"restore_images")
+                verify_images(tmp/"restore_images",manifest)
+                print("Imágenes verificadas y restauradas",len(manifest))
+            from scripts.release_cutover import transfer
+            run("createdb", *args, "cutover_test")
+            run("pg_restore", *args, "-e", "-1", "-d", "cutover_test", baseline)
+            with psycopg.connect(host="127.0.0.1",port=port,user="fixture",password=password,
+                                 dbname="cutover_test",autocommit=True) as target:
+                target.execute("SET fitquest.rehearsal='on'")
+                assert transfer(db,target,simulate=True)
+                assert not target.execute("SELECT FROM fitquest.profiles").fetchall()
+                assert transfer(db,target,simulate=False)
+                assert not transfer(db,target,simulate=False)
+                assert check_totals(target,history,accounts,facts)
+                print("Corte aislado, rollback y repetición verificados")
             dump = tmp / "release.dump"
             run("pg_dump", *args, "-Fc", "-f", dump, "postgres")
             run("createdb", *args, "restore_test")
@@ -90,11 +122,19 @@ def check(port, password, live, tmp, run):
                 restored.execute("SET fitquest.rehearsal='on'")
                 _, _, repeated, added = migrate(restored, history, tabs, accounts)
                 assert added == sum(repeated.values()) == 0 and check_totals(restored, history, accounts, facts)
+                audit(restored,tabs,accounts,facts,history)
                 print("Restauración comprobada")
             if not live:
                 web(db, port, ids)
             print("Rollback, RLS, repetición y rechazo de cambios OK", len(accounts), created, counts, dict(issues))
             print("Inventario auxiliar", {key: len(tabs[key]) for key in AUX if key in tabs})
+            if live:
+                unresolved = db.execute("SELECT count(*) FROM fitquest.legacy_archive WHERE source='checkpoint'").fetchone()[0]
+                pending = len(tabs["RetosHistóricos"]) - db.execute("SELECT count(*) FROM fitquest.challenge_instances").fetchone()[0]
+                print("Revisión antes del corte · hitos aislados",unresolved,"· publicaciones sin cerrar",pending,
+                      "· mapa privado presente", "--private-map" in sys.argv,
+                      "· archivos probados","--media" in sys.argv)
+                print("Simulación local. No autoriza activar servicios.")
     except Exception as error:
         if not live:
             raise
@@ -133,6 +173,8 @@ def web(db, port, ids):
     with TemporaryDirectory() as photos:
         app = application(origin, directory, photos, auth, connect)
         app.testing = True
+        from scripts.check_deployment import smoke
+        smoke(app,origin)
         c = app.test_client()
         if "--browser" in sys.argv and "--preview" not in sys.argv:
             browser(application(origin, directory, photos, auth, connect),Path(photos))
@@ -143,6 +185,7 @@ def web(db, port, ids):
         def post(path, **data):
             return c.post("/api/auth/"+path, base_url=origin, headers={"Origin":origin}, json=data)
 
+        assert get("/").headers["Referrer-Policy"]=="no-referrer"
         assert get("/healthz").status_code == get("/").status_code == 200
         assert get("/api/profile").status_code == 401
         assert post("login", account="demo1", password=code).status_code == 400
@@ -172,9 +215,28 @@ def web(db, port, ids):
                       headers={"Origin":origin,"X-FitQuest-Account":"alias1"}).status_code == 200
         url = get("/api/fotos").json[0]["url"]
         assert get(url).status_code == 200
+        from scripts.release_media import prepare_images, verify_images
+        from psycopg.types.json import Jsonb
+        from scripts.history_rehearsal import digest
+        entries = [["owner","2026-01-01",1,ref,"",""] for ref in ("first","second")]
+        images = {"Visión":[{"Usuario":"owner","URL":"tile"}]}
+        root = Path(photos)/"archived"
+        manifest = prepare_images(root,{"Fotos":entries},images,{"owner":ids[1]},lambda _:buf.getvalue())
+        assert len(manifest)==3
+        verify_images(root,manifest)
+        for path in manifest:
+            (root/path).rename(Path(photos)/path)
+        db.execute("INSERT INTO fitquest.vision_items(profile_id,kind,content) VALUES (%s,'imagen',%s)",
+                   (ids[1],Jsonb({"tipo":"imagen","reference":digest("tile")})))
+        archived = get("/api/fotos").json
+        assert len(archived)==3 and all(get(row["url"]).status_code==200 for row in archived)
+        tile_url = get("/api/vision").json[0]["url"]
+        assert get(tile_url).status_code==200
+        assert get(url+"&asset=invalid").status_code==404
         assert post("logout").status_code == 200 and get("/api/auth/session").status_code == 401
         admin = post("login", account="alias0", password=code).json
         assert admin["canSwitch"] and len(admin["users"]) == 2
+        assert get(tile_url).status_code == 403
         assert get(url).status_code == 403 and not get("/api/fotos").json
         assert get("/api/discord").json["available"]
         print("Origen HTTPS, acceso, sesión, API, fotos, cierre y administración OK")
