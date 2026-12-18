@@ -93,7 +93,7 @@ export function Settings({settings,profile,user,refresh,items,onScreen}) {
       <Card><CardHeader title="Privacidad y recordatorios" subtitle="Salud es privada. La visibilidad de cada meta se elige en Metas."/>
         {[['private','Ocultar Salud hasta pulsar Mostrar'],['training','Recordatorios de entrenamientos'],['meals','Recordatorios de comidas']].map(([k,title])=>
           <label className={ui.check} key={k}><input type="checkbox" checked={draft[k]} onChange={e=>change(k,e.target.checked)}/>{title}</label>)}
-        <p className="lab-note">Los avisos requieren vincular Discord, activar los mensajes privados y tener el bot conectado.</p>
+        <p className={import.meta.env.MODE === 'fitquest' ? undefined : 'lab-note'}>Los avisos requieren vincular Discord, activar los mensajes privados y tener el bot conectado.</p>
         <button type="button" onClick={()=>onScreen('mas','metas')}>Gestionar privacidad de metas</button>
       </Card>
       <button className={s.primary} disabled={busy || !draft.alias.trim()}>Guardar preferencias</button>

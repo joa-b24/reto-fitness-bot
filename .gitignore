@@ -25,3 +25,5 @@ bot.log
 tasks.md
 /scripts/fitquest-dev.sql
 /prod-ca-2021.crt
+
+/static/release/

@@ -45,7 +45,7 @@ export function Topbar({ screen, user, onUser, onLogout, lab }) {
           className={styles.flushBtn}
           onClick={flushCache}
           disabled={flushing}
-          title="Forzar recarga de datos desde Google Sheets"
+          title="Actualizar datos"
         >
           <Icon
             name="refresh-cw"

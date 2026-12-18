@@ -19,7 +19,7 @@ export function Sidebar({ screen, onScreen, user, onUser, lab }) {
         <span className={styles.logo}>FQ</span>
         <div className={styles.brandText}>
           <span className={styles.brandName}>FitQuest</span>
-          <span className={styles.brandSub}>{lab ? (document.documentElement.dataset.lab === 'supabase' ? 'fitquest-dev' : 'Laboratorio local') : 'Reto Pretemporada'}</span>
+          <span className={styles.brandSub}>{import.meta.env.MODE === "fitquest" ? "2.0" : lab ? (document.documentElement.dataset.lab === 'supabase' ? 'fitquest-dev' : 'Laboratorio local') : 'Reto Pretemporada'}</span>
         </div>
       </div>
 

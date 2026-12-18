@@ -15,11 +15,11 @@ function Bars({ meals, targets }) {
     <div className={s.grid}>
       {Object.entries(nutrients).map(([key,title]) => <label key={key}>
         {title} · {totals[key]} {key==='energy' ? 'kcal' : 'g'}
-        <progress aria-label={title} value={totals[key]} max={targets[key][1]} />
-        <small>Objetivo {targets[key].join(' – ')}</small>
+        {targets[key] ? <><progress aria-label={title} value={totals[key]} max={targets[key][1]} />
+        <small>Objetivo {targets[key].join(' – ')}</small></> : <small>Sin objetivo</small>}
       </label>)}
     </div>
-    {meals.length>0 && <p className={s.note}>{warnings(totals,targets).join(' · ')}</p>}
+    {meals.length>0 && Object.keys(nutrients).every(k=>targets[k]) && <p className={s.note}>{warnings(totals,targets).join(' · ')}</p>}
   </div>
 }
 
@@ -196,7 +196,7 @@ export function Targets({ data,save }) {
       {Object.entries(nutrients).map(([k,label])=><div key={k}>
         <strong>{label}</strong>
         {['Mínimo','Máximo'].map((hint,i)=><label key={hint}>{hint}
-          <input type="number" min="0" step="any" name={k} required defaultValue={data.targets[k][i]}/>
+          <input type="number" min="0" step="any" name={k} required defaultValue={data.targets[k]?.[i] ?? ''}/>
         </label>)}
       </div>)}
     </div>
@@ -289,7 +289,7 @@ function MacroTotals({preview,change,targets}) {
             {unit}
           </span>
         </label>
-        <small>Meta {targets[key].join('–')}</small>
+        {targets[key] && <small>Meta {targets[key].join('–')}</small>}
         {custom && !locked && <button type="button" title={'Restaurar '+label} aria-label={'Restaurar '+label}
           onClick={()=>edit('overrides',key,'')}>
           <Icon name="undo" size={12}/>Auto · {calculated[key]??'—'}

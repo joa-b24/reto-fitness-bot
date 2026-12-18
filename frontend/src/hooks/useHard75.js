@@ -9,7 +9,7 @@ export const HARD75_KEY_PREFIX = '/api/hard75'
 // Returns { active: false } for users who are not doing the sub-challenge.
 export function useHard75(user = '') {
   const profile = USER_PROFILES[user]
-  const lab = ['local','supabase'].includes(document.documentElement.dataset.lab)
+  const lab = ['local','supabase','production'].includes(document.documentElement.dataset.lab)
   const fallback = profile?.hard75
   const { data, error } = useSWR(
     user && (lab || fallback?.activo) ?

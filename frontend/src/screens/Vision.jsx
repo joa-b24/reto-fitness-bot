@@ -123,10 +123,10 @@ export function Vision({ user, lab }) {
   return (
     <div className={styles.page}>
       {problem && <p role="alert">No se pudo guardar. Se conserva el borrador.</p>}
-      {lab && <p className="lab-note">En el laboratorio puedes guardar citas y metas de texto. Las imágenes están desactivadas.</p>}
+      {import.meta.env.MODE !== "fitquest" && lab && <p className="lab-note">En el laboratorio puedes guardar citas y metas de texto. Las imágenes están desactivadas.</p>}
       {/* Mantra card */}
       <div className={styles.mantra}>
-        <div className={styles.mantraLabel}>Mantra de la semana {lab && <span className="lab-note">Ejemplo fijo</span>}</div>
+        <div className={styles.mantraLabel}>{import.meta.env.MODE === "fitquest" ? "Mantra" : "Mantra de la semana"} {import.meta.env.MODE !== "fitquest" && lab && <span className="lab-note">Ejemplo fijo</span>}</div>
         <p className={styles.mantraText}>
           "La disciplina es elegir entre lo que quieres ahora y lo que más quieres."
         </p>
@@ -234,9 +234,9 @@ export function Vision({ user, lab }) {
           <Icon name="eye" size={32} color="var(--text-3)" />
           <p>Tu vision board está vacío.</p>
           <p className={styles.emptyHint}>
-            Agrega tiles en la pestaña <strong>Visión</strong> de tu Google Sheet
-            con columnas: <code>Usuario, Tipo, Título, Texto, Autor, Color, URL</code>
-          </p>
+            {import.meta.env.MODE === "fitquest" ? "Añade una cita o una meta para empezar." : <>Agrega tiles en la pestaña <strong>Visión</strong> de tu Google Sheet
+            con columnas: <code>Usuario, Tipo, Título, Texto, Autor, Color, URL</code></>}
+      </p>
         </div>
       ) : (
         <div className={styles.masonry}>

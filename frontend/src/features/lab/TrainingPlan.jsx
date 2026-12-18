@@ -270,7 +270,7 @@ export function TrainingPlan({user,day,setDay}) {
           <small>{[x.hour,sports[x.activity].name,x.minutes+' min',labels[x.status]].filter(Boolean).join(' · ')}</small>
           <Tags item={x}/>
           {x.details.description && <p>{x.details.description}</p>}
-          {x.details.sample && <span className="lab-note">Entrenamiento de ejemplo</span>}
+          {import.meta.env.MODE !== "fitquest" && x.details.sample && <span className="lab-note">Entrenamiento de ejemplo</span>}
           {message && form?.item.id===x.id && <small role="alert">{message}</small>}
           {form?.item.id===x.id && form.mode==='move' ?
             <MoveForm item={x} {...{day,today,save,close}}/> :

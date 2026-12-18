@@ -8,19 +8,26 @@ import { previewExamples } from './features/lab/examples'
 import { drafts } from './features/lab/drafts'
 import { Goals } from './features/goals/Goals'
 
-const local = document.documentElement.dataset.lab === 'local'
-const extended = local || document.documentElement.dataset.lab === 'supabase'
+import { USERS } from './lib/constants'
+
+const production = import.meta.env.MODE === 'fitquest'
+function hydrate(identity) {
+  if (production && identity) USERS.splice(0, USERS.length, ...identity.users)
+}
+
+const local = !production && document.documentElement.dataset.lab === 'local'
+const extended = production || local || document.documentElement.dataset.lab === 'supabase'
 const screens = extended ? { insights: Profile, registro: Diary, competition: Competition, plan: Planner, goals: Goals, agenda: Agenda, previewExamples } : undefined
 
 // Solo se conserva la pestaña durante la recarga que separa las cachés.
 const previousScreen = sessionStorage.getItem('fq.switchScreen')
 sessionStorage.removeItem('fq.switchScreen')
 const initialScreen = ['inicio','registro','vision','plan','insights','mas'].includes(previousScreen) ? previousScreen : null
-const channel = new BroadcastChannel('fitquest-dev')
+const channel = new BroadcastChannel(production ? 'fitquest' : 'fitquest-dev')
 const base = '/api/auth/'
 const messages = {
-  400: 'Usa admin, demo1, demo2 o demo3.',
-  401: 'Revisa la cuenta y la contraseña de prueba.',
+  400: production ? 'Revisa tu usuario y contraseña.' : 'Usa admin, demo1, demo2 o demo3.',
+  401: 'Revisa la cuenta y la contraseña.',
   429: 'Demasiados intentos. Espera antes de volver a probar.',
 }
 
@@ -75,6 +82,7 @@ export default function Gate() {
         if (account && (res.status===403 || res.status===401)) return expire()
         if (!res.ok && res.status !== 401) throw Error()
         const identity = res.ok ? await res.json() : null
+        hydrate(identity)
         if (identity) updateDeadline(res)
         const current = identity?.account ?? null
         setCanSwitch(!!identity?.canSwitch)
@@ -114,14 +122,15 @@ export default function Gate() {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ ...data, account: data.account.trim().toLowerCase().split('@')[0] }),
       })
-      if (!res.ok) return setError(messages[res.status] || 'Acceso no disponible. Revisa el servidor local.')
+      if (!res.ok) return setError(messages[res.status] || 'Acceso no disponible. Revisa el servidor.')
       const identity = await res.json()
       updateDeadline(res)
       setCanSwitch(!!identity.canSwitch)
+      hydrate(identity)
       setAccount(identity.account)
       channel.postMessage('change')
     } catch {
-      setError('No se pudo conectar con el servidor local.')
+      setError('No se pudo conectar con el servidor.')
     } finally {
       setBusy(false)
     }
@@ -201,10 +210,10 @@ export default function Gate() {
       <form onSubmit={login}>
         <strong>FitQuest <span>2.0</span></strong>
         <h1>Inicia sesión</h1>
-        <p>{local ? 'Usa el código temporal de la terminal. Sin conexión a Supabase.' : 'Entorno de desarrollo · Solo cuentas ficticias'}</p>
-        <label>Cuenta de prueba
-          <input required name="account" autoComplete="username" placeholder="demo1"
-            pattern="(admin|demo[123])(@fitquest[.]example)?" />
+        <p>{production ? 'Accede con tu cuenta de FitQuest.' : local ? 'Usa el código temporal de la terminal. Sin conexión a Supabase.' : 'Entorno de desarrollo · Solo cuentas ficticias'}</p>
+        <label>{production ? 'Usuario' : 'Cuenta de prueba'}
+          <input required name="account" autoComplete="username" placeholder={production ? undefined : 'demo1'}
+            pattern={production ? '[a-zA-Z0-9_]+' : '(admin|demo[123])(@fitquest[.]example)?'} />
         </label>
         <label>{local ? 'Código local' : 'Contraseña'}
           <input required type="password" name="password" autoComplete={local ? 'off' : 'current-password'} />

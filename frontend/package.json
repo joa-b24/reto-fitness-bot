@@ -4,6 +4,7 @@
   "version": "0.0.0",
   "type": "module",
   "scripts": {
+    "build:release": "vite build --config vite.release.config.js --mode fitquest",
     "dev": "vite",
     "build": "vite build",
     "lint": "eslint .",

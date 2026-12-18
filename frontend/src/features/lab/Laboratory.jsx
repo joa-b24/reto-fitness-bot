@@ -44,7 +44,7 @@ export function Competition({ user, Board, weekly }) {
     <Board user={user} ranking={rows || weekly} subtitle={
       <PeriodMenu windows={data?.windows} index={index} onChange={setIndex}/>}>
       {error && <p role="alert">No se pudo consultar la clasificación.</p>}
-      {current && <p className="lab-note">Totales de ensayo · sin entrega de premios</p>}
+      {import.meta.env.MODE !== "fitquest" && current && <p className="lab-note">Totales de ensayo · sin entrega de premios</p>}
       <Reviews reviews={data?.reviews} period={current} compact/>
     </Board>
   )
@@ -129,7 +129,7 @@ function ProgressPhoto({user, day, disabled, marked, toggle}) {
     finally { setBusy(false) }
   }
   return <Card>
-    <CardHeader title="Foto de progreso" subtitle={<span className="lab-note">Una por día. Solo imágenes ficticias en este equipo.</span>}
+    <CardHeader title="Foto de progreso" subtitle={import.meta.env.MODE === "fitquest" ? "Una foto privada por día" : <span className="lab-note">Una por día. Solo imágenes ficticias en este equipo.</span>}
       action={<button type="button" className={s.bare} title="Tomé mi foto de progreso" aria-label="Tomé mi foto de progreso"
         disabled={!!existing || disabled} aria-pressed={!!existing || marked} onClick={toggle}><Icon name="check-circle" size={22}/></button>}/>
     {existing ? <img className={s.photo} src={existing.url} alt={'Progreso del '+day}/> :

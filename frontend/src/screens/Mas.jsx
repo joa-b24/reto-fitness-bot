@@ -167,8 +167,8 @@ function LogrosTab({ user, lab, examples }) {
       <Icon name="award" size={32} color="var(--text-3)" />
       <p>No hay logros en el catálogo.</p>
       <p className={styles.emptyHint}>
-        Añade logros a la pestaña <strong>Logros</strong> con columnas:<br />
-        <code>ID, Nombre, Categoría, Tipo, Criterio, Valor requerido, Puntos extra</code>
+        {import.meta.env.MODE === "fitquest" ? "Los logros aparecerán cuando se publique el catálogo." : <>Añade logros a la pestaña <strong>Logros</strong> con columnas:<br />
+        <code>ID, Nombre, Categoría, Tipo, Criterio, Valor requerido, Puntos extra</code></>}
       </p>
     </div>
   )
@@ -301,7 +301,7 @@ function MetasTab({ user }) {
       <Icon name="flag" size={32} color="var(--text-3)" />
       <p>No hay metas configuradas.</p>
       <p className={styles.emptyHint}>
-        Las metas se leen de la pestaña <strong>Metas</strong> en Google Sheets.
+        {import.meta.env.MODE === "fitquest" ? "Tus metas aparecerán aquí." : <>Las metas se leen de la pestaña <strong>Metas</strong> en Google Sheets.</>}
       </p>
     </div>
   )
@@ -348,7 +348,7 @@ function MetasTab({ user }) {
 function CheckpointsTab({ user, examples }) {
   const url = user ? `/api/checkpoints?user=${encodeURIComponent(user)}` : '/api/checkpoints'
   const { data, isLoading } = useSWR(url, fetcher, { revalidateOnFocus: false })
-  const preview = examples && Array.isArray(data) && data.length===0
+  const preview = import.meta.env.MODE !== "fitquest" && examples && Array.isArray(data) && data.length===0
   const checkpoints = preview ? examples.checkpoints : Array.isArray(data) ? data : []
 
   if (isLoading) return <div className={styles.empty}>Cargando…</div>
@@ -358,20 +358,23 @@ function CheckpointsTab({ user, examples }) {
       <Icon name="milestone" size={32} color="var(--text-3)" />
       <p>No hay checkpoints configurados.</p>
       <p className={styles.emptyHint}>
-        Crea la pestaña <strong>Checkpoints</strong> con columnas:<br />
-        <code>Semana, Fecha, Título, Corto, Ícono</code>
+        {import.meta.env.MODE === "fitquest" ? "Aquí verás los hitos de tu temporada." : <>Crea la pestaña <strong>Checkpoints</strong> con columnas:<br />
+        <code>Semana, Fecha, Título, Corto, Ícono</code></>}
       </p>
     </div>
   )
 
   const CURRENT_WEEK = preview ? examples.week : currentWeekNumber()
+  const calendar = import.meta.env.MODE === 'fitquest'
+  const today = new Intl.DateTimeFormat('sv-SE',{timeZone:'America/Mexico_City'}).format(new Date())
+  const next = calendar ? checkpoints.find(cp=>cp.fecha>=today) : null
 
   return (
     <div className={styles.timeline}>
       {preview && <p className="lab-note">Timeline de ejemplo · 16 semanas</p>}
       {checkpoints.map((cp, i) => {
-        const done = cp.semana < CURRENT_WEEK
-        const active = cp.semana === CURRENT_WEEK
+        const done = calendar ? cp.fecha < today : cp.semana < CURRENT_WEEK
+        const active = calendar ? cp === next : cp.semana === CURRENT_WEEK
         return (
           <div key={i} className={`${styles.timelineItem} ${done ? styles.timelineDone : ''} ${active ? styles.timelineActive : ''}`}>
             <div className={styles.timelineLeft}>
@@ -408,7 +411,7 @@ export function Mas({ user, defaultTab = 'retos', Goals, previewExamples, onScre
 
   const CONTENT = {
     retos:       <>{!Goals && hard75.active && <Hard75Detail state={hard75.state} error={hard75.error} />}<RetosTab user={user} lab={!!Goals} /></>,
-    hard75:      hard75.active ? <Hard75Detail state={hard75.state} error={hard75.error} /> : <p className="lab-note">75 Hard no está activo en este perfil de ensayo.</p>,
+    hard75:      hard75.active ? <Hard75Detail state={hard75.state} error={hard75.error} /> : <p>75 Hard no está activo en este perfil.</p>,
     logros:      <LogrosTab user={user} lab={!!Goals} examples={examples}/>,
     fotos:       <FotosTab user={user} extended={!!Goals} />,
     metas:       Goals ? <Goals user={user} onScreen={onScreen}/> : <MetasTab user={user} />,
