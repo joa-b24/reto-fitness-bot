@@ -25,6 +25,15 @@ def snapshot(book):
         if len(set(header) - {""}) != sum(bool(key) for key in header) and tab in CATALOG:
             raise ValueError("Encabezados duplicados")
         tabs[tab] = [{k:v for k,v in zip(header, row) if k} for row in grid[1:] if any(x != "" for x in row)]
+    # No almacenar fórmulas. La hoja heredada usaba rangos distintos según la fila.
+    formulas = book.worksheet("Rachas").get_all_values(value_render_option="FORMULA")[1:]
+    if len(formulas)!=len(tabs["Rachas"]):
+        raise ValueError("Revisar filas de rachas")
+    for row, formulas_row in zip(tabs["Rachas"],formulas):
+        if "$E$2:$E$54" in formulas_row[4]:
+            row["_negative_limit"] = 53
+        elif "E:E" not in formulas_row[4]:
+            raise ValueError("Fórmula negativa no reconocida")
     if history["Logros"] != [[row["ID"], row["Nombre"]] for row in tabs["Logros"]]:
         raise ValueError("El catálogo cambió durante la lectura")
     return history, tabs
@@ -33,7 +42,7 @@ def snapshot(book):
 def auxiliary_fingerprint(db):
     # También detectar ediciones o pérdidas de filas que no cambian el recuento.
     result = {}
-    for table in ("achievements", "challenges", "reward_catalog", "habit_targets",
+    for table in ("profiles", "legacy_archive", "achievements", "challenges", "reward_catalog", "habit_targets",
                   "vision_items", "checkpoints", "training_plans", "training_phases",
                   "planned_sessions", "challenge_instances", "meal_slots"):
         rows = db.execute(sql.SQL("SELECT to_jsonb(t)::text FROM fitquest.{} t ORDER BY 1")
@@ -71,5 +80,11 @@ def migrate(db, history, tabs, accounts):
             db.execute("INSERT INTO fitquest.migration_records VALUES "
                        "('auxiliary','11B','auxiliary','11B',%s,now())",(auxiliary_fingerprint(db),))
             print("Conversión auxiliar", auxiliary)
+        if not old:
+            if db.execute("SELECT 1 FROM fitquest.point_events LIMIT 1").fetchone():
+                raise ValueError("El destino ya tiene puntos")
+            db.execute("ALTER TABLE fitquest.point_events DISABLE TRIGGER capture_closed_leaders")
         created = load(db, facts, release=True)
+        if not old:
+            db.execute("ALTER TABLE fitquest.point_events ENABLE TRIGGER capture_closed_leaders")
     return facts, issues, counts, created

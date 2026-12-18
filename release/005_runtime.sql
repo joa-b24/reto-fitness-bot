@@ -378,3 +378,18 @@ GRANT EXECUTE ON FUNCTION fitquest.missing_count(date) TO fq_discord;
 REVOKE INSERT ON fitquest.reward_assignments FROM fq_app;
 REVOKE EXECUTE ON ALL FUNCTIONS IN SCHEMA fitquest FROM PUBLIC,anon,authenticated;
 REVOKE ALL ON ALL TABLES IN SCHEMA fitquest FROM PUBLIC,anon,authenticated;
+
+-- Categorías originales de Plan que no tienen una disciplina más específica.
+INSERT INTO fitquest.activities(code,name,icon) VALUES
+ ('cardio','Cardio','heart'),('descanso','Descanso','moon');
+
+-- Evidencia de transición sin acceso desde web, Discord ni la API pública.
+CREATE TABLE fitquest.legacy_archive (
+    source text NOT NULL,
+    source_key text NOT NULL,
+    profile_id uuid REFERENCES fitquest.profiles,
+    payload jsonb NOT NULL,
+    PRIMARY KEY (source,source_key)
+);
+ALTER TABLE fitquest.legacy_archive ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON fitquest.legacy_archive FROM PUBLIC,anon,authenticated,fq_app,fq_discord;
