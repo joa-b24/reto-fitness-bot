@@ -2,6 +2,18 @@
 
 ## FitQuest 2.0 · Sin publicar
 
+- 2026-12-22 · 11C. Comprobación del esquema instalado. Al recargar, la interfaz espera la validación de la sesión antes de mostrar el formulario de acceso.
+
+- 2026-12-22 · 11C. Roles de Supabase simulados al restaurar y diagnóstico de fallos por utilidad sin revelar contenido privado.
+
+- 2026-12-22 · 11C. Adaptador de Storage privado y políticas por cuenta, WebP para nuevas cargas y preparación histórica, aviso al 90 % y copia de aplicación con ensayo de recuperación. Sin instalación remota.
+
+- 2026-12-21 · 11C. Definido el umbral de aviso de almacenamiento en D-73. Implementación pendiente.
+
+- 2026-12-21 · 11C iniciada. Verificación de destino, plan de recuperación y revisión final de Render y UptimeRobot.
+
+- 2026-12-21 · 11B y 11C. Descarte acordado de dos hitos sin titular y guía de invitaciones y enlace de cuentas.
+
 - 2026-12-17 · 11B, preparación de 11D y 11E. Recuperación de rangos, conciliación de rachas y metas, aislamiento de históricos, imágenes privadas por fecha, simulacro de corte reversible y verificación local del cliente y servidor.
 
 - 2026-12-17 · 11A y 11B. Cliente de producción sin perfiles locales ni etiquetas de desarrollo, servidor privado, roles, vista previa 8084, primera configuración nutricional y corrección del límite de fotos. Conciliación y restauración local ampliadas. Sin corte ni publicación.

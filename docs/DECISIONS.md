@@ -147,3 +147,33 @@ Al cambiar una decisión, añadir una entrada fechada con motivo, alternativas y
 2026-12-17 · D-68 · FQ-11-01. Decisión técnica en revisión. Conservar los resúmenes originales de rachas para auditoría, recalcular desde el detalle según D-52 y mantener separadas la continuidad por capturas de Sheets y la continuidad diaria de logros. No hay evidencia para atribuir dos hitos a una cuenta histórica. Se aíslan con huella de titular y sin perfil, pendientes de resolución. Publicarlos como generales expondría datos privados. La ausencia de UUID reales limita la aprobación de 11B hasta el enlace de Auth.
 
 2026-12-17 · D-69 · FQ-11-02. La usuaria autoriza adelantar 11D y 11E en local sin empezar 11C. Usar otra base vacía y verificar rollback, aplicación y repetición. Conservar varias fotos de una misma fecha e imágenes de Visión en volumen privado. La copia de ensayo se descarta. Sin autorización para configurar infraestructura, ejecutar el corte real o publicar servicios.
+
+2026-12-21 · Sin decisión nueva. La consulta sobre prepare_release.py mantiene D-69 y la autorización de 11C pendiente.
+
+2026-12-21 · FQ-11-01 · Sin decisión nueva. Se registra la revisión visual favorable de 11A sin ampliar el alcance de D-69.
+
+2026-12-21 · D-70 · FQ-11-01. La usuaria decide descartar los dos hitos sin titular de D-68 en la migración. No reasignarlos ni publicarlos. Conservar el origen intacto y verificar la exclusión antes del corte.
+
+2026-12-21 · D-71 · FQ-11-01. La usuaria confirma que fitquest existe y desea mantener Supabase Free. Planificar copias externas y recuperación sin contratar servicios. Se mantiene D-69.
+
+2026-12-21 · FQ-11-01 · Sin nueva decisión de alojamiento. La usuaria informa de monitorización externa en 1.0. Cloudinary como origen coincide con D-11. Sigue vigente el destino privado de D-69.
+
+2026-12-21 · FQ-11-01 · Sin nueva decisión. La comprobación inicial comunicada por la usuaria mantiene D-69 y D-71.
+
+2026-12-21 · D-72 · FQ-11-01. Autorizada 11C con Supabase Free y continuidad prevista de Render y UptimeRobot. Informar de ajustes de ambos al finalizar la migración. D-69 sigue vigente para almacenamiento privado, corte, despliegue y Discord. Cambiar el modelo de almacenamiento requiere decisión.
+
+2026-12-21 · FQ-11-01 · Sin decisión nueva de proveedor o compresión. Se evalúa un presupuesto de espacio para imágenes en Free.
+
+2026-12-21 · D-73 · FQ-11-01. La usuaria fija el aviso de capacidad al alcanzar o superar el 90 % del almacenamiento de archivos. Las 5.000 a 10.000 fotos son una estimación orientativa, sin cuota por cantidad.
+
+2026-12-22 · D-74 · FQ-11-01. Autorizada la implementación de Storage privado, compresión, aviso D-73 y respaldo en 11C. El bucket privado sustituye al volumen persistente de D-69 para Render. El servidor usa la sesión activa y la clave publicable. Se conserva el origen histórico intacto. El umbral se presenta a administración y mide los bytes del proyecto frente al presupuesto configurado. Pendiente verificación remota.
+
+2026-12-22 · FQ-11-01 · Sin decisiones nuevas. Aclarado el uso de Session pooler para la copia de aplicación de D-74.
+
+2026-12-22 · FQ-11-01. Se mantiene D-74. El ensayo conserva los permisos exportados mediante roles locales sin acceso en el clúster descartable.
+
+2026-12-22 · FQ-11-01 · Sin cambio de autorización. PRODUCTION enumera las invitaciones antes del lote en preparación y después en la ventana de corte. El lote 001–005 instala el esquema sin cuentas previas. Se mantiene la validación de identidades antes de cargar perfiles y datos.
+
+2026-12-22 · FQ-11-01. Sin nueva autorización de Git ni despliegue. El inventario T-19 descarta repetir 001–005. Se mantiene el esquema privado fuera del acceso público.
+
+2026-12-22 · D-75 · FQ-11-01. La usuaria autoriza commits y push a fitquest/etapas-11a-11b. Se mantiene main intacta, sin merge, despliegue ni activación de servicios.

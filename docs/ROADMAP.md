@@ -86,12 +86,12 @@ FQ-06-03 · P1 · Depende de FQ-06-01/02. Fases por fecha y edición de sesiones
 
 ### 2026-12-17 · FQ-11-01/02 · P0
 
-Prevalece la autorización conjunta de 11A y 11B según D-64. [Procedimientos y reversión](PRODUCTION.md). [Evidencia](TESTING.md#ensayo-11).
+Autorizadas 11A y 11B según D-64 e infraestructura 11C según D-72. [Procedimientos y reversión](PRODUCTION.md). [Evidencia](TESTING.md#ensayo-11).
 
 | Bloque | Dependencia y trabajos | Criterio y estado |
 |---|---|---|
 | FQ-11-01 · 11A | Base 1–10. release/, backend/release.py, cliente e importador | Esquema reversible, servidor aislado, interfaz sin ejemplos e importación reproducible. Probado localmente. Pendiente cargador definitivo y revisión |
-| FQ-11-01 · 11B | 11A y lectura autorizada. Conciliar, repetir y restaurar | [Ensayo local verificado](TESTING.md#conciliacion-11b). Aceptación pendiente por mapa privado, hitos sin titular y retos vigentes |
-| FQ-11-01 · 11C | Administradora, proyecto, Auth y alojamiento | Destino, roles y recuperación verificados. Sin iniciar |
+| FQ-11-01 · 11B | 11A y lectura autorizada. Conciliar, repetir y restaurar | [Ensayo local verificado](TESTING.md#conciliacion-11b). Aceptación pendiente por mapa privado, verificación del descarte D-70 y retos vigentes |
+| FQ-11-01 · 11C | Administradora, proyecto, Auth y alojamiento | En curso. Destino comprobado y [ensayo de Storage y copias](TESTING.md#media-11c) superado en local. [Copia inicial restaurada localmente](TESTING.md#roles-11c). [Esquema y roles sin LOGIN verificados](TESTING.md#instalacion-11c). Pendientes bucket, políticas de Storage, Auth y alojamiento |
 | FQ-11-02 · 11D | Preparación local autorizada. Corte tras aceptación 11A–C | Transferencia y rollback probados localmente. Pendiente fuente congelada, destino verificado, conciliación firmada y permiso de corte |
 | FQ-11-02 · 11E | Preparación local autorizada. Activación tras 11D | Cliente y sondeo WSGI locales probados. Pendientes alojamiento, HTTPS, permisos de activación y única fuente de escritura |

@@ -1,6 +1,6 @@
 # Transición de FitQuest a producción
 
-**17 de diciembre de 2026 · Autorizadas 11A, 11B y preparación local de 11D y 11E.** La versión vigente continúa en Sheets. El ensayo de hábitos se ejecuta en una base temporal. Nunca dirigir scripts de demo, semillas, roles de desarrollo, usuarios ficticios ni la copia temporal a producción.
+**22 de diciembre de 2026 · Autorizadas 11A, 11B, infraestructura 11C y preparación local de 11D y 11E.** La versión vigente continúa en Sheets. El ensayo de hábitos se ejecuta en una base temporal. Nunca dirigir scripts de demo, semillas, roles de desarrollo, usuarios ficticios ni la copia temporal a producción.
 
 ## Qué puedes ejecutar hoy
 
@@ -90,25 +90,97 @@ El segundo comando comprueba el cliente compilado sin conectar servicios. La pru
 
 ## 11C reservada a la administradora
 
-Esperar autorización de infraestructura. Nunca usar instaladores de desarrollo en fitquest.
+Infraestructura autorizada por D-72. Sin corte ni publicación. Nunca usar instaladores de desarrollo en fitquest.
+
+### Comprobaciones en el panel de fitquest
+
+El proyecto ya existe en [Free](https://supabase.com/pricing) según D-71. Revisar Usage, el riesgo de pausa por inactividad y la restauración de exportaciones externas antes del corte. No crear otro proyecto.
+
+- En Authentication → Sign In / Providers desactivar [Allow new users to sign up](https://supabase.com/docs/guides/auth/general-configuration) y el acceso anónimo. Mantener Email activo. Antes de enviar invitaciones comprobar [SMTP propio](https://supabase.com/docs/guides/auth/auth-smtp) para destinatarias externas y [Site URL](https://supabase.com/docs/guides/auth/redirect-urls) con destino HTTPS operativo.
+- En Integrations → Data API → Settings revisar [Exposed schemas](https://supabase.com/docs/guides/api/using-custom-schemas) antes y después de instalar. Debe faltar fitquest.
+- En Database → Backups verificar fecha, retención y [restauración](https://supabase.com/docs/guides/platform/backups) en un entorno aislado. En Free preparar exportaciones privadas externas. Incluir los objetos privados en la copia externa. Revisar [facturación](https://supabase.com/docs/guides/platform/billing-on-supabase) de la organización, cómputo de ambos proyectos, uso y extras.
+- Para el paso 2 usar [Authentication → Users → Add user → Send invitation](https://supabase.com/docs/guides/auth/users). Buscar cada correo en Users, copiar su UID y contrastar el campo legacy con la primera columna de Datos en Sheets. Una entrada por cuenta. El ensayo valida la cobertura del origen sin comprobar el par correo y UID en Auth real.
+
+### Respaldo inicial en Free
+
+Antes de instalar o invitar, confirmar el destino en Connect y usar una conexión de instalación directa o Session pooler con TLS verify-full y CA verificada. Guardar las exportaciones en una carpeta cifrada fuera de Git. Mantener las contraseñas fuera del historial y del chat.
+
+1. Seguir la [guía de exportación de Supabase](https://supabase.com/docs/guides/platform/migrating-within-supabase/backup-restore) para roles, esquema y datos con una versión compatible de la CLI. Registrar aparte extensiones, ajustes de Auth, redirecciones y permisos. La consulta de inventario no sustituye una copia.
+2. Restaurar en una instancia Supabase aislada compatible, con correo y tareas desactivados. Verificar errores, roles, permisos, tablas, recuentos e integridad. Mantener el destino intacto ante diferencias. No sobrescribir fitquest-dev. Repetir antes del corte y después de cambios relevantes.
+3. Copiar aparte imágenes y directorio privado. Probar recuperación y permisos por cuenta. Conservar una segunda copia cifrada independiente y registrar solo resultados agregados.
+
+### Copia de la aplicación y ensayo local de restauración
+
+Usar PostgreSQL 17 en PATH, la .venv del proyecto y una terminal interactiva privada. Confirmar FQ_REF, FQ_DB_HOST y FQ_CA por un segundo medio. Elegir dos rutas nuevas en almacenamiento cifrado fuera del repositorio. La herramienta no cifra el volumen. Reservar espacio también para el clúster temporal. Ejecutar con escrituras pausadas y solo con copias propias de confianza.
+
+~~~powershell
+# En fitquest, abrir Connect y seleccionar Session pooler, puerto 5432.
+# La referencia es la parte del usuario que sigue a postgres. Comparar con Project ID.
+$env:FQ_REF = (Read-Host "Referencia del proyecto").Trim()
+$env:FQ_DB_HOST = (Read-Host "Host sin puerto ni URL").Trim()
+# Usar la CA verificada en Database Settings, SSL Configuration.
+$env:FQ_CA = (Resolve-Path -LiteralPath ".\prod-ca-2021.crt" -ErrorAction Stop).Path
+$base = (Resolve-Path -LiteralPath (Read-Host "Carpeta privada cifrada existente fuera del repositorio") -ErrorAction Stop).Path
+$fecha = Get-Date -Format "yyyyMMdd-HHmmss"
+$copia = Join-Path $base "copia-$fecha"
+$ensayo = Join-Path $base "ensayo-$fecha"
+.\.venv\Scripts\python.exe -B -m scripts.release_backup capture $copia
+if ($LASTEXITCODE -ne 0) { throw "Copia incompleta" }
+.\.venv\Scripts\python.exe -B -m scripts.release_backup verify $copia
+if ($LASTEXITCODE -ne 0) { throw "Revisar la copia" }
+.\.venv\Scripts\python.exe -B -m scripts.release_backup restore $copia --destination $ensayo
+~~~
+
+Si capture y verify terminaron bien y falló restore, conservar la copia original. Abrir PowerShell en la raíz del repositorio. En una terminal nueva, asignar a `$copia` la ruta de la carpeta que contiene app.dump y manifest.json. Reintentar solo la restauración en una carpeta nueva junto a la copia.
+
+~~~powershell
+if (-not $copia) { $copia = Read-Host "Ruta de la carpeta copia ya verificada" }
+$ensayo = Join-Path (Split-Path -Parent $copia) ("ensayo-" + (Get-Date -Format "yyyyMMdd-HHmmss"))
+.\.venv\Scripts\python.exe -B -m scripts.release_backup restore $copia --destination $ensayo
+~~~
+
+- La captura solicita localmente la contraseña de instalación y, solo si hay imágenes, una clave secreta de Storage. Nunca poner esta clave en Render, frontend, argumentos ni Git. Se exportan public y fitquest en una instantánea y se descargan los objetos del bucket con su inventario estable. Conservar el manifiesto privado junto con la copia.
+- La verificación compara archivos y huellas SHA-256. La restauración reconstruye la base en un clúster efímero de loopback con Auth y Storage simulados, compara recuentos y descarta el clúster. Conserva las imágenes recuperadas en la segunda carpeta privada. Una carpeta incompleta exige repetir en una ubicación nueva.
+- La copia de aplicación no incluye contraseñas de Auth, configuración de Supabase, roles globales ni el directorio de cuentas. Completar el respaldo de plataforma y la restauración aislada anteriores. La herramienta no publica ni restaura sobre producción.
+
+### Storage privado de 11C
+
+Después del respaldo verificado y del lote 001–005, crear mediante la [API de Storage](https://supabase.com/docs/guides/storage/management/create-buckets) el bucket privado `fitquest-media` con límite de 200000 bytes por objeto y únicamente `image/webp`. No crear políticas automáticas. Revisar y aplicar una sola vez [007_storage.sql](../release/007_storage.sql) en el destino confirmado. Es independiente de la carga de calendario 006. La instalación se detiene ante políticas previas que requieran revisión. Verificar que fitquest sigue fuera de Data API y que el bucket es privado.
+
+En el panel de fitquest, abrir Storage → Buckets → New bucket. Usar el nombre exacto indicado arriba, desactivar Public bucket y activar Restrict file size y Restrict MIME types. Antes de ejecutar 007, comprobar con esta consulta de lectura que hay una fila con public en false, file_size_limit en 200000, únicamente image/webp y cero políticas anteriores. Si el panel redondeó la unidad o si el resultado difiere, detenerse y revisar los ajustes.
+
+~~~sql
+SELECT public, file_size_limit, allowed_mime_types,
+       (SELECT count(*) FROM pg_policies
+        WHERE schemaname = 'storage' AND tablename = 'objects') AS policies
+FROM storage.buckets WHERE id = 'fitquest-media';
+~~~
+
+El orden para este destino es 001–005 ya instalado, 007 tras comprobar el bucket y 006 una sola vez después de los perfiles y de revisar las fechas. Si el corte importa el calendario completo, evitar la carga manual duplicada.
+
+Usar `FQ_STORAGE=supabase` con la clave publicable y la sesión de cada participante. Probar con cuentas autorizadas que otra cuenta no puede listar, leer ni insertar en la carpeta ajena. Comprobar que no hay sobreescritura, acceso anónimo ni URL pública. Las imágenes históricas se preparan en local. Su transferencia al bucket con credencial de instalación y verificación de huellas queda para el corte de 11D.
+
+El aviso de administración se muestra desde el 90 % y se actualiza al abrir la aplicación, al subir una foto y periódicamente. Suma los tamaños registrados en Storage del proyecto, incluyendo Visión. `FQ_STORAGE_BYTES` permite ajustar el presupuesto en bytes, por defecto 1000000000. Descontar el consumo de otros proyectos que compartan cuota y comprobar Usage periódicamente. La cifra no mide transferencia.
+
+### Secuencia de preparación
 
 1. Confirmar proyecto, versión, btree_gist en extensions, ausencia de esquema fitquest y roles previos, Auth por invitación, copias recuperables y costes. Mantener fitquest fuera de los esquemas expuestos a la API pública.
 2. Invitar a las participantes y verificar los correos y UUID. Preparar un archivo JSON UTF-8 privado fuera del repositorio. Cada clave es un alias público único de 1 a 32 caracteres que comienza por letra y solo admite letras ASCII minúsculas, números y guion bajo. Su valor es un objeto con uid, email en minúsculas, role (admin o participant) y legacy con la cuenta exacta de Sheets. Nunca incluir contraseñas.
 3. Apuntar FQ_DIRECTORY al archivo de cuentas históricas y añadir --private-map al ensayo --release-history. Verifica formato, unicidad, exactamente una administradora y cobertura contra el origen. Nunca inferir el rol por orden de las filas. Confirmar por separado el mapa contra Auth.
-4. Revisar el SQL generado con el comando siguiente. Solo imprime el lote 001–005. No aplicarlo hasta confirmar el destino y disponer de respaldo. Los roles fq_app y fq_discord nacen sin LOGIN. Habilitarlos con claves independientes por canal privado al activar cada servicio. Separar el rol de instalación. Crear perfiles por UUID con display_name igual al alias y rol explícito. Revisar altas, fechas y franjas de release/006_calendar.sql antes de ejecutarlo una sola vez en transacción tras los perfiles.
+4. **Instalación inicial ya detectada en fitquest el 22 de diciembre ([T-19](TESTING.md#instalacion-11c)). No repetir en este proyecto.** Para una base nueva, revisar el SQL generado con el comando siguiente. Solo imprime el lote 001–005. No aplicarlo hasta confirmar el destino y disponer de respaldo. Los roles fq_app y fq_discord nacen sin LOGIN. Habilitarlos con claves independientes por canal privado al activar cada servicio. Separar el rol de instalación. Crear perfiles por UUID con display_name igual al alias y rol explícito. Revisar altas, fechas y franjas de release/006_calendar.sql antes de ejecutarlo una sola vez en transacción tras los perfiles.
 
 ~~~powershell
 .\.venv\Scripts\python.exe -B scripts/prepare_release.py
 ~~~
 
-5. Elegir alojamiento con HTTPS, proceso WSGI único, host y esquema verificados y volumen privado persistente para fotos con copia cifrada independiente. Configurar de forma privada FQ_ORIGIN (URL HTTPS sin barra final), FQ_REF, FQ_DB_HOST (directo o Session pooler), FQ_CA, FQ_DB_PASSWORD del rol web, FQ_PUBLISHABLE_KEY, FQ_DIRECTORY y FQ_PHOTOS. Evitar registrar consultas, cuerpos o cabeceras.
+5. Elegir alojamiento con HTTPS, proceso WSGI único, host y esquema verificados y Storage privado con copia cifrada independiente. Configurar de forma privada FQ_ORIGIN (URL HTTPS sin barra final), FQ_REF, FQ_DB_HOST (directo o Session pooler), FQ_CA, FQ_DB_PASSWORD del rol web, FQ_PUBLISHABLE_KEY, FQ_DIRECTORY y FQ_STORAGE=supabase. Evitar registrar consultas, cuerpos o cabeceras.
 6. Tras aprobar la importación y el alojamiento, configurar la fábrica WSGI backend.release:create() y validar GET /healthz, sesiones, aislamiento y edición. Ensayar los comandos de arranque, pausa y recuperación del alojamiento elegido. Nunca publicar el servidor de pruebas.
 
 ### Controles antes de 11D y 11E
 
-- Con el directorio privado confirmado, repetir --release-history --private-map --media. Resolver los dos hitos sin titular o aprobar mantenerlos aislados. Detener la generación de nuevos retos de 1.0 en la ventana autorizada, dejar vencer los vigentes y exigir cero publicaciones sin cerrar al repetir con la fuente congelada.
+- Con el directorio privado confirmado, repetir --release-history --private-map --media. Verificar que los dos hitos sin titular quedan excluidos de producción según D-70, sin modificar Sheets. Detener la generación de nuevos retos de 1.0 en la ventana autorizada, dejar vencer los vigentes y exigir cero publicaciones sin cerrar al repetir con la fuente congelada.
 - El cargador de 11D solo acepta bases temporales locales. Comprueba el catálogo, bloquea el destino, simula con rollback, aplica en transacción y compara cada tabla. No mezclar los perfiles y el calendario de una carga completa con altas manuales duplicadas. Antes de usar un destino real faltan la conexión al destino autorizado, las comprobaciones de identidad contra Auth, el respaldo recuperable de archivos y el ensayo del diferencial. Ante fallo previo al commit usar rollback. Tras el commit verificar una restauración aislada.
-- Después de configurar la infraestructura, añadir --config a la comprobación de despliegue para validar variables, directorio y escritura temporal en el volumen privado. Solo con autorización de 11E usar --smoke en su lugar. Este último conecta con el destino configurado, ejecuta la fábrica WSGI y comprueba salud, interfaz, bloqueo anónimo y rechazo de otro origen sin publicar puertos. No comprueba el proxy HTTPS ni el acceso real de una participante.
+- Después de configurar la infraestructura, añadir --config a la comprobación de despliegue para validar variables, directorio y proveedor seleccionado sin abrir conexiones. Solo con autorización de 11E usar --smoke en su lugar. Este último conecta con el destino configurado, ejecuta la fábrica WSGI y comprueba salud, interfaz, bloqueo anónimo y rechazo de otro origen sin publicar puertos. No comprueba el proxy HTTPS ni el acceso real de una participante.
 - No habilitar Discord junto con el arranque web. Requiere su propia prueba real y autorización de entrega.
 
 ## Repetir el ensayo desde PowerShell
@@ -127,11 +199,19 @@ Ejecutar `.\.venv\Scripts\python.exe -B tests/check_sql.py --history-fixture` pa
 2. Revalidar esquema, acceso a fotos e integración del bot en la infraestructura elegida. Los cuatro archivos base solos son insuficientes.
 3. Ejecutar regresión, aislamiento de dos usuarios, paridad web y bot, restauración completa y reaplicación de escrituras posteriores a la copia. No iniciar el corte con diferencias críticas.
 
+## Render y UptimeRobot al terminar la migración
+
+Mantener 1.0 hasta el corte. [Render Free](https://render.com/docs/free) descarta escrituras locales en reinicios y suspensiones. Antes de publicar, validar Storage privado y su copia independiente tras reiniciar. El servicio web puede suspenderse tras 15 minutos sin tráfico entrante. Comprobar horas disponibles si se solapan servicios.
+
+- Render. Comparar rama, despliegue automático, compilación, arranque WSGI, puerto, secretos, origen HTTPS y ruta /healthz. Verificar que un reinicio conserva las fotos y no duplica tareas. La fábrica web no inicia Discord.
+- UptimeRobot. Comparar la URL del monitor con el origen definitivo y /healthz, revisar método GET, respuesta 200, intervalo y alertas. Probar recuperación. La ruta comprueba el acceso web a PostgreSQL. Verificar aparte la conexión y los horarios de Discord solo tras su autorización.
+- Entregar a la administradora una lista por servicio con ajustes necesarios, cambios aplicados y comprobaciones pendientes, incluso si se conserva la URL.
+
 ## Ventana de corte reservada a la administradora
 
 1. Confirmar el proyecto de producción en Connect, verificar el identificador por un segundo medio y usar exclusivamente su conexión TLS verificada. Separar las credenciales de instalación y ejecución. Comprobar Auth, extensión btree_gist en extensions, versión y estado previo del esquema. Si ya hay datos, detener la instalación inicial y preparar una actualización incremental.
 2. Pausar escrituras de web, bot y tareas. Registrar la hora y conservar una exportación privada de todas las hojas, referencias de archivos y copia recuperable del destino. Comprobar la restauración antes de continuar.
-3. Aplicar la versión de migraciones de producción ya ensayada en transacción. Crear o invitar cuentas individuales, confirmar sus UUID, cargar perfiles y temporadas con participantes. Verificar acceso denegado a identidades anónimas, inactivas y cruzadas.
+3. Comprobar qué migraciones están instaladas y aplicar solo las pendientes ya ensayadas en transacción. Usar nombres con esquema como fitquest.profiles fuera del lote. Crear o invitar cuentas individuales, confirmar sus UUID, cargar perfiles y temporadas con participantes. Verificar acceso denegado a identidades anónimas, inactivas y cruzadas.
 4. Simular con la exportación congelada. Importar por lotes trazables en orden de dependencia, repetir y exigir cero nuevas filas. Conciliar por perfil, fecha, origen y temporada los hábitos, mediciones, planes, sesiones, movimientos, resultados, logros, rachas, premios, castigos, fotos y referencias. Comparar los seis bimestres y su suma anual. Documentar exclusiones aprobadas.
 5. Probar lectura, escritura y corrección desde la versión de producción con el rol limitado. Cambiar una sola vez web y bot al mismo destino. Habilitar una única instancia de tareas al final. Revisar errores, totales y envíos duplicados. Conservar Sheets congelado durante la revisión.
 

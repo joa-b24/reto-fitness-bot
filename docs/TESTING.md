@@ -340,3 +340,46 @@ Consulta de solo lectura en fitquest-dev antes de la entrega. Cuatro perfiles ac
 - Ocho fotos de cuatro fechas y dos imágenes de Visión descargadas solo en el ensayo temporal. Se restauraron diez copias y se comprobaron sus huellas. Pruebas ficticias de varias fotos del mismo día, Visión, denegación cruzada y rechazo de identificadores inválidos.
 - 11D simulada con rollback sobre destino limpio, transferencia, repetición sin altas, comprobación de tablas, clasificación y restauración independiente. 11E probada con cliente local y sondeo interno WSGI. Sin prueba del proxy ni del alojamiento final. Sin mapa real ni corte autorizado.
 - 48 pruebas Python y 14 JavaScript correctas. Pasaron --storage con T-14 simulado, --release --browser con Chrome y la validación local de recursos de scripts.check_deployment. [Comandos](PRODUCTION.md).
+
+2026-12-21 · Revisión estática de prepare_release.py y PRODUCTION.md. El script imprime 001–005 sin conexión. Sin pruebas ejecutadas ni acceso a Supabase.
+
+2026-12-21 · T-15 · La usuaria informa que vio los componentes nuevos en preview con resultado favorable y que check_deployment devolvió «Cliente y recursos comprobados». Sin confirmación del recorrido manual completo. Revisión estática de check_deployment y release_cutover sin repetir pruebas.
+
+2026-12-21 · T-15 · Revisión estática de scripts/release_cutover.py, backend/release.py y tests/check_release.py. El destino es temporal y el mapa se contrasta con Datos, sin consultar Auth real. Sin ejecución de pruebas. Pendiente verificar D-70 en el ensayo.
+
+2026-12-21 · T-15 · Consulta documental de precios y respaldos de Supabase Free. Proyecto y plan confirmados por la usuaria. Sin acceso al panel, pruebas ni verificación de uso o restauración.
+
+2026-12-21 · T-15 · La usuaria comunica que completó las revisiones de Auth, esquemas expuestos y btree_gist. Sin valores confirmados de forma independiente. Revisión estática de bot.py y scripts/release_media.py. Sin consultas remotas ni pruebas ejecutadas.
+
+2026-12-21 · T-15 · La usuaria confirma la consulta de lectura en fitquest. PostgreSQL 17.12, btree_gist en extensions, sin esquema fitquest ni roles fq_app y fq_discord. Sin repetición por el agente ni prueba de restauración del destino.
+
+2026-12-21 · T-15 · 11C. Consulta agregada de solo lectura en fitquest. PostgreSQL 17.12, btree_gist en extensions, esquema y roles disponibles, cero cuentas, tablas públicas y objetos de Storage. tests/check_sql.py --release pasó con datos ficticios, pg_dump, pg_restore y repetición. Windows bloqueó initdb en el entorno restringido y el reintento autorizado terminó correctamente. Sin restauración remota ni acceso a Render o UptimeRobot.
+
+2026-12-21 · T-15 · Revisión estática de dev_photos.py y release_media.py. JPEG 85 a máximo 1280 px en nuevas fotos y JPEG 95 sin reducción de dimensiones en el ensayo histórico. Estimación hipotética sin medir fotos reales ni ejecutar pruebas.
+
+2026-12-21 · T-15 · D-73. Revisión estática sin localizar alerta existente. Pendiente probar con datos sintéticos ausencia de aviso por debajo del 90 % y aviso al alcanzar o superar el umbral, incluyendo el espacio de miniaturas y Visión. Sin pruebas ejecutadas.
+
+<a id="media-11c"></a>
+## 2026-12-22 · T-17 · FQ-11-01
+
+- 53 pruebas Python y 14 JavaScript correctas. tests/test_private_media.py cubre WebP, orientación, metadatos, dimensiones, límite, contenido inválido, integridad, configuración, paginación, rechazo de redirecciones y umbral por debajo, en y sobre el 90 %. Pasaron build:release, check_deployment y ESLint de los dos JSX. Vite mantiene el aviso de tamaño del paquete principal de 776,57 kB.
+- tests/check_sql.py --release --browser superado con PostgreSQL temporal, políticas de 007 sobre tablas simuladas, HTTP simulado y sesión por cuenta. Verificados lectura y rechazo cruzado, duplicados, galería histórica, Visión, aviso por rol y presentación en Chrome con aviso simulado. La primera restauración encontró public preexistente. El nuevo clúster temporal renombra ese esquema antes de restaurar. Se probaron base vacía, base poblada y recuperación de imágenes.
+- En fitquest se consultaron solo metadatos y recuentos. Storage tenía RLS activa, sin buckets ni políticas, y los campos necesarios disponibles. Pendientes respaldo real, verificación de calidad con fotos autorizadas e integración remota. [Procedimiento](PRODUCTION.md).
+
+2026-12-22 · T-17 · Comprobados --help de release_backup, utilidades PostgreSQL 17 y lectura de la CA local. Sin verificar cadena TLS del destino ni ejecutar la copia real.
+
+<a id="roles-11c"></a>
+## 2026-12-22 · T-18 · FQ-11-01
+
+La usuaria confirmó capture y verify y notificó CalledProcessError en restore. La consulta de metadatos mostró referencias a roles ausentes del ensayo. Con permisos equivalentes en la base vacía, tests/check_sql.py --release reprodujo el fallo de pg_restore por rol ausente y pasó tras crear los roles locales sin inicio de sesión. Pasaron las seis pruebas de test_private_media.py, incluido el diagnóstico sin datos privados. La causa de la copia original sigue sin confirmación hasta reintentar con [PRODUCTION](PRODUCTION.md).
+
+2026-12-22 · T-18 · La usuaria confirma que restore terminó correctamente con su copia inicial. Revisión remota de lectura posterior en fitquest con PostgreSQL 17.12, btree_gist en extensions, esquema y roles libres, cero cuentas y buckets. Revisado el generador sin aplicar el lote.
+
+<a id="instalacion-11c"></a>
+## 2026-12-22 · T-19 · FQ-11-01
+
+La administradora informó 42P01. Verificación de solo lectura en fitquest. Coinciden las 50 tablas del lote, todas con RLS, 120 políticas, dos roles sin LOGIN, superusuario ni BYPASSRLS, 27 hábitos, 11 actividades, cero perfiles y cero buckets. Presente la tabla final de 005. Sin SELECT de anon ni authenticated sobre las tablas. La conexión de comprobación resuelve fitquest.profiles y no profiles. Sin la sentencia original no se atribuye el error a una causa confirmada.
+
+Pasaron build:release con advertencia de tamaño, ESLint de devAuth.jsx, check_deployment y check_sql.py --release --browser. Chrome accedió, recargó con sesión válida y comprobó mediante observador que no se montó el formulario antes de recorrer las pantallas. Git remoto consultado con TLS de Windows. La rama actual contiene las revisadas y aventaja a main en 37 commits.
+
+2026-12-22 · T-19 · Comprobación de destino con solo lectura antes de crear el bucket. No se detectó fitquest-media, políticas de objetos ni calendario. Revisadas las condiciones de 007 y 006. Git diff --check correcto. Sin cambios de código adicionales ni repetición del ensayo de navegador.

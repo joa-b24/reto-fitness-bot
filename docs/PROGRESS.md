@@ -1,8 +1,8 @@
 # Estado de FitQuest 2.0
 
-**2026-12-17 · 11B en revisión, 11D y 11E preparadas parcialmente en local.** Autorizadas las recomendaciones de conciliación y el trabajo independiente del destino. [Evidencia](TESTING.md#conciliacion-11b) y [procedimiento](PRODUCTION.md). Sheets y archivos de origen leídos sin cambios. Sin escrituras en Supabase, activación de Discord ni despliegue.
+**2026-12-22 · 11C autorizada y en curso (D-72). 11B en revisión, 11D y 11E preparadas parcialmente en local.** Destino confirmado mediante lectura. Storage privado, compresión, aviso y respaldo de aplicación implementados y ensayados localmente (D-74, [T-17](TESTING.md#media-11c)). La usuaria confirma captura, verificación y restauración local de la copia inicial tras la corrección [T-18](TESTING.md#roles-11c). Destino libre según consulta de lectura. Instalación 001–005 presente según [T-19](TESTING.md#instalacion-11c). No repetir el lote. Pendientes bucket, 007 y Auth. [Evidencia](TESTING.md#conciliacion-11b) y [procedimiento](PRODUCTION.md). Sheets y archivos de origen leídos sin cambios. La administradora ejecutó el lote en Supabase. Sin activación de Discord ni despliegue.
 
-**Bloqueos y siguiente acción** · Los dos hitos sin titular quedaron aislados, cinco publicaciones seguían vigentes y se utilizaron identidades sustitutas. Acordar el tratamiento final de los hitos. El mapa con UUID reales depende de 11C y se validará antes del corte. No declarar aceptación definitiva de 11B, iniciar infraestructura ni activar servicios. Discord real sigue pendiente de autorización separada. Ver D-67 a D-69.
+**Bloqueos y siguiente acción** · Los dos hitos sin titular quedaron aislados, cinco publicaciones seguían vigentes y se utilizaron identidades sustitutas. D-70 aprueba descartar ambos hitos. Verificar su exclusión al repetir el ensayo. El mapa con UUID reales depende de 11C y se validará antes del corte. No cerrar 11B ni ejecutar corte o activación. Al finalizar la migración informar de ajustes de Render y UptimeRobot según PRODUCTION. Discord real sigue pendiente de autorización separada. Ver D-67 a D-69.
 
 **Arranque** · [Ensayo ampliado](TESTING.md#ensayo-ampliado) en 8083 con Supabase, laboratorio local en 8082 y 3C en 8081. No repetir la configuración, migración de desarrollo ni el ensayo inicial de 3D.
 
@@ -136,3 +136,33 @@ Pospuestos según [SPECIFICATION](SPECIFICATION.md). La antigua propuesta de lim
 2026-12-14 · FQ-03-05, FQ-05-02 y FQ-06 a FQ-10. Aprobado el alcance de Perfil, Metas y el máximo diario. Cambios implementados y evaluados localmente, sin aprobación de entrega. D-48 a D-51 sustituyen la discusión anterior. Evidencia en T-05, T-08 a T-14 y T-17. La cuenta del bot respondió a una lectura autenticada sin iniciar el cliente ni enviar mensajes. Falta validar la rotación con Auth en la entrada ampliada. La verificación de etapas no autoriza migrar, publicar ni activar servicios. Sin escrituras en Sheets ni producción.
 
 2026-12-14 · FQ-03-01/02/05. Interfaz aceptada provisionalmente. Se completaron el recorrido de sesión y la conciliación de los registros históricos de T-06, con autorización ampliada de solo lectura. La decisión D-52 sustituye el aislamiento inicial de duplicados de Datos para este ensayo. El resultado conserva el orden de clasificación y todas las diferencias quedan explicadas. No hay importación persistente ni bloqueo técnico para revisar la etapa. Ver T-05 y T-06. No se inició otra etapa.
+
+2026-12-21 · FQ-11-01 sigue sin iniciar. Consulta sobre el SQL generado. Pendiente resolver los dos hitos de 11B y autorizar infraestructura. Sin cambios de entrega.
+
+2026-12-21 · FQ-11-01 · 11A con revisión visual favorable y recursos comprobados según la usuaria (T-15). ROADMAP mantiene pendiente el cargador definitivo. 11B sigue con las excepciones indicadas al inicio. Sin cambio de autorización.
+
+2026-12-21 · FQ-11-01 · Decisión D-70 y orientación documental de 11C. Sin autorización de infraestructura ni cambio de código. ROADMAP menciona el cargador en 11A y PRODUCTION sitúa la transferencia real en 11D. Aclarar la atribución al revisar la entrega. Mantener los controles previos al corte.
+
+2026-12-21 · FQ-11-01 · fitquest ya existe en Free según la usuaria (D-71). Pendiente autorización de 11C para verificar consumo, configuración y recuperación. Sin cambios de infraestructura ni entrega.
+
+2026-12-21 · FQ-11-01 · Tres revisiones de panel comunicadas por la usuaria (T-15). Pendientes versión, esquema de extensión, ausencia de objetos previos, recuperación y alojamiento. Sin autorización adicional ni despliegue.
+
+2026-12-21 · FQ-11-01 · Comprobación inicial de PostgreSQL favorable según la usuaria (T-15). Pendiente autorización para iniciar 11C, preparar respaldo externo y verificar restauración. Sin instalación ni despliegue.
+
+2026-12-21 · FQ-11-01 · D-72 sustituye la espera de autorización de 11C. T-15 favorable en local. El conector SQL no exporta respaldos y falta conexión privada de instalación para pg_dump. Revisar alternativa al disco efímero antes de aplicar cambios. Sin escrituras remotas.
+
+2026-12-21 · FQ-11-01 · 11C en curso. Estimación de capacidad sin cambios en imágenes o servicios. Pendiente concretar frecuencia de subida y validar tamaño y calidad antes de decidir almacenamiento.
+
+2026-12-21 · FQ-11-01 · 11C en curso. D-73 fija el umbral de capacidad. Pendiente integrar la medición del uso y probar la alerta con el almacenamiento elegido. Sin cambios en servicios ni código.
+
+2026-12-22 · FQ-11-01 en curso. Implementación local autorizada por D-74 verificada en T-17. Sin datos reales migrados, escrituras remotas, despliegue ni Discord. Siguiente acción en [PRODUCTION](PRODUCTION.md) con copia inicial en almacenamiento privado cifrado y prueba de recuperación. Se conserva la revisión final de Render y UptimeRobot.
+
+2026-12-22 · 11C · FQ-11-01. Añadida preparación de conexión al procedimiento de copia. Pendientes credencial local y ruta cifrada. Sin cambios remotos.
+
+2026-12-22 · FQ-11-01. Corrección local de restore probada con permisos sintéticos. La copia privada sigue pendiente de reintento por la usuaria. Sin cambios en Supabase.
+
+2026-12-22 · 11C · FQ-11-01. Reintento correcto comunicado por la usuaria. Pendiente instalación administrativa de 001–005. No repetir la instalación durante el corte. La recuperación integral de plataforma sigue pendiente antes del corte.
+
+2026-12-22 · FQ-11-01. Se informó 42P01 al ejecutar SQL. Esquema confirmado por lectura. Pendiente identificar la sentencia exacta si persiste. Corregido el formulario transitorio de F5 y probado en Chrome. Git verificado sin commit, push ni merge. Siguiente acción según PRODUCTION, preparar el bucket privado y validar permisos.
+
+2026-12-22 · FQ-11-01 · D-75. Código y pruebas subidos a la rama de revisión en tres commits. Sin merge a main. Continúa 11C. Verificar primero el bucket y después aplicar 007. Reservar 006 para perfiles y calendario revisados. No repetir 001–005.
