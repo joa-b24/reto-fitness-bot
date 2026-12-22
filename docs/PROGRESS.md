@@ -1,6 +1,6 @@
 # Estado de FitQuest 2.0
 
-**22 de diciembre de 2026 · Corte 11D completado.** La administradora confirma ensayo, transacción y restauración final. T-28 confirma la carga en Supabase. Sheets queda congelado. No repetir la importación. 11E en curso, solo web. Directorio reducido y compilación listos. [Continuar desde el paso 4](CORTE.md#4-habilitar-únicamente-la-web) en la terminal privada. fq_app ya tiene LOGIN. D-86 incorpora Discord al servicio de Render. T-29 local superada. Continuar en 4.1 de CORTE para habilitar fq_discord. Pendientes despliegue, conexión, invitaciones, vinculación, aceptación de las titulares y UptimeRobot.
+**22 de diciembre de 2026 · Corte 11D completado.** La administradora confirma ensayo, transacción y restauración final. T-28 confirma la carga en Supabase. Sheets queda congelado. No repetir la importación. 11E en curso, solo web. Directorio reducido y compilación listos. [Continuar en el paso 5](CORTE.md#5-configurar-el-servicio-existente-de-render). Ambos roles tienen LOGIN (T-30). La administradora informa que cambió las variables de entorno. El arranque informó de FQ_PUBLISHABLE_KEY ausente aunque figura en el panel según la administradora. Desplegar diagnóstico T-31 y confirmar archivos secretos. Pendientes despliegue, conexión, invitaciones, vinculación, aceptación de las titulares y UptimeRobot.
 
 ## Historial previo al corte
 

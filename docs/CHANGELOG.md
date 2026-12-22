@@ -162,3 +162,5 @@ Importación de las dos cuentas y restauración final confirmadas. Se unifica la
 ## 2026-12-22 · Discord en el servicio web
 
 Se incorpora arranque conjunto con rol propio, verificación de canales y recuperación de publicaciones del día al reconectar.
+
+2026-12-22 · El arranque conjunto informa en una sola pasada de todas las variables obligatorias ausentes o vacías.

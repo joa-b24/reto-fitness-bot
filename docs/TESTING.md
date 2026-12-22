@@ -436,3 +436,7 @@ La administradora confirmó ensayo, transacción y restauración final. Consulta
 ## T-29 · 2026-12-22 · FQ-11-02
 
 69 pruebas unitarias correctas. PostgreSQL temporal con --storage y transporte simulado verificó comandos, bingo, diez horarios y recuperación de dos publicaciones pendientes del lunes una sola vez. Activación de rol con credenciales sintéticas y reconexión correctas. Lectura de producción con fq_app habilitado, fq_discord sin LOGIN, 30 mini-retos y 12 semanales, sin vínculos. Sin despliegue ni mensajes reales desde el asistente.
+
+2026-12-22 · T-30 · FQ-11-02. Consulta de solo lectura confirma LOGIN para fq_app y fq_discord. No se comprobó el panel de Render ni la conexión real del bot.
+
+2026-12-22 · T-31 · FQ-11-02. Pasaron tres pruebas de test_serve_fitquest.py, incluido el diagnóstico de nombres ausentes, similares, espacios y valores vacíos. Sin acceso al entorno de Render.

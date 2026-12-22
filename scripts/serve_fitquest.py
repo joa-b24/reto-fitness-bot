@@ -1,4 +1,5 @@
 """Una instancia de la web y del bot 2.0 detrás del HTTPS de Render."""
+from difflib import get_close_matches
 import logging
 import os
 from threading import Thread
@@ -42,10 +43,34 @@ def bot(token, guild, opts, password):
         sleep(30)
 
 
+REQUIRED = ("FQ_ORIGIN", "FQ_REF", "FQ_DB_HOST", "FQ_DB_PASSWORD",
+            "FQ_PUBLISHABLE_KEY", "FQ_CA", "FQ_DIRECTORY", "FQ_STORAGE",
+            "TOKEN", "FQ_DISCORD_GUILD_ID", "FQ_DISCORD_PASSWORD", "PORT")
+
+
+def check_environment(env):
+    issues = []
+    # Solo emitir nombres conocidos. Una clave pegada como nombre también es privada.
+    normalized = {name.strip().upper() for name in env}
+    for key in REQUIRED:
+        if key in env:
+            if not env[key].strip():
+                issues.append(key + " vacía")
+        elif key in normalized:
+            issues.append(key + " con espacios o mayúsculas distintas")
+        elif get_close_matches(key, normalized, n=1, cutoff=0.89):
+            issues.append(key + " ausente (hay un nombre parecido)")
+        else:
+            issues.append(key + " ausente")
+    if issues:
+        raise SystemExit("Revisa Environment en Render · " + " · ".join(issues))
+
+
 def main():
     from waitress import serve
     logging.basicConfig(level=logging.INFO,format="%(levelname)s %(message)s")
     logging.getLogger("discord").setLevel(logging.CRITICAL)
+    check_environment(os.environ)
     opts = configuration(os.environ)[-1]
     app = create()
     token = os.environ["TOKEN"].strip()

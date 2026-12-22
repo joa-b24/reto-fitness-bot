@@ -217,3 +217,7 @@ Tras la confirmación del corte por la administradora se mantiene congelado el o
 ## D-86 · 2026-12-22 · Web y Discord en producción
 
 La administradora solicita expresamente activar el bot, recordatorios y publicaciones. Actualiza el alcance web de D-80 y D-85. Un servicio Render, rol independiente y una sola instancia de tareas. Al reconectar recuperar publicaciones pendientes del día sin repetir reservas. Mantener consentimiento individual para avisos privados.
+
+2026-12-22 · D-86 vigente sin cambios. Continuar la publicación conjunta desde el paso 5.
+
+2026-12-22 · D-86 sigue vigente. Diagnosticar la configuración sin imprimir nombres desconocidos ni valores.
