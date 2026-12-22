@@ -1,4 +1,11 @@
 // Solo se inyecta en una copia temporal del cliente durante la prueba.
+const resuming = sessionStorage.getItem('test-reload') === 'yes'
+let loginShown = false
+if (resuming) {
+  new MutationObserver(() => {
+    if (document.querySelector('[name=account]')) loginShown = true
+  }).observe(document.body, {subtree:true, childList:true})
+}
 async function smoke() {
   const pause = () => new Promise(resolve=>setTimeout(resolve,100))
   const body = document.body
@@ -11,10 +18,19 @@ async function smoke() {
     }
     throw Error(name)
   }
-  await wait('login',()=>document.querySelector('[name=account]'))
-  document.querySelector('[name=account]').value='alias1'
-  document.querySelector('[name=password]').value='fixture'
-  button('Entrar').click()
+  if (!resuming) {
+    await wait('login',()=>document.querySelector('[name=account]'))
+    document.querySelector('[name=account]').value='alias1'
+    document.querySelector('[name=password]').value='fixture'
+    button('Entrar').click()
+    await wait('inicio',()=>button('Inicio'))
+    sessionStorage.setItem('test-reload','yes')
+    location.reload()
+    return
+  }
+  await wait('recarga',()=>button('Inicio'))
+  if (loginShown) throw Error('Formulario visible al restaurar sesión')
+  await wait('aviso',()=>document.querySelector('.storage-notice[role=alert]')?.innerText.includes('10 %'))
   for(const label of ['Inicio','Registro','Visión','Plan','Nutrición','Objetivos','Perfil','Más']) {
     await wait(label,()=>button(label))
     button(label).click()

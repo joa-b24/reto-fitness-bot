@@ -38,6 +38,7 @@ function expire(){
 
 export default function Gate() {
   const [account, setAccount] = useState(null)
+  const [checkingSession, setCheckingSession] = useState(true)
   const [canSwitch, setCanSwitch] = useState(false)
   const [target, setTarget] = useState(null)
   const dialog = useRef(null)
@@ -94,7 +95,10 @@ export default function Gate() {
         setError('No se pudo comprobar la sesión. Revisa la conexión.')
       } finally {
         pending=false
-        if (!controller.signal.aborted) setBusy(false)
+        if (!controller.signal.aborted) {
+          setCheckingSession(false)
+          setBusy(false)
+        }
       }
     }
     if (!account) check()
@@ -177,6 +181,9 @@ export default function Gate() {
     }
   }
 
+  if (checkingSession) return <main className="dev-login" aria-busy="true">
+    <strong role="status" aria-label="Comprobando sesión">FitQuest <span>2.0</span></strong>
+  </main>
   if (account) return <>
     <App account={account} onLogout={logout} screens={screens} initialScreen={initialScreen}
       onSwitch={canSwitch ? switchTo : undefined}/>
