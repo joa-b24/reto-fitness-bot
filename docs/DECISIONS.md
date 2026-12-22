@@ -197,3 +197,7 @@ La administradora autoriza mantener 1.0 operativa y suspender únicamente nuevas
 ## D-81 · 2026-12-22 · Retirada de publicaciones abiertas
 
 Autorizada la eliminación de las publicaciones pendientes sin esperar al vencimiento. Se retiraron seis, incluido un mini-reto adicional, solo de RetosHistóricos. Se mantiene D-80 para el corte y la activación. No se publicaron reemplazos.
+
+## D-82 · 2026-12-22 · Arranque web
+
+Se propone Waitress en una sola instancia detrás del HTTPS del servicio Python de Render, sin proceso Discord. Mantener las condiciones de D-80. La configuración real del servicio sigue pendiente de comprobar.

@@ -1,0 +1,4 @@
+-r requirements-dev-db.txt
+Flask>=3.1,<4
+pytz
+waitress>=3.0.2,<4

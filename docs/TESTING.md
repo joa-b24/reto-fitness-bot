@@ -416,3 +416,7 @@ Pasaron 64 pruebas con `python -B -m unittest discover -s tests` y el ensayo tem
 ## T-24 · 2026-12-22 · FQ-11-01
 
 Pausa Live confirmada por la administradora. Copia privada de RetosHistóricos verificada antes de retirar las seis filas abiertas. Las 211 restantes coinciden íntegramente. Pasó `tests/check_sql.py --release-history --private-map --media` con dos cuentas, 592 filas, 579 hechos, 31 revisiones, una medición apartada, cero altas al repetir, cero diferencias sin justificar y cero vigentes. Restauración local verificada. Revisión estática de Discord sin enviar mensajes. En 1.0 la ayuda anuncia publicaciones bloqueadas y el validador busca columnas Tipo de reto y Puntos asignables donde la hoja usa Tipo y Puntos.
+
+## T-25 · 2026-12-22 · FQ-11-02
+
+Instalación aislada de requirements-release.txt, importación de backend.release, análisis de los parámetros de Waitress y comprobación estática de recursos correctos en Windows. Sin conexión de producción ni prueba de despliegue en Render. La guía documenta la verificación pendiente en cada fase.

@@ -142,3 +142,7 @@ El cargador admite el calendario y los perfiles instalados. Se añade un ensayo 
 ## 2026-12-22 · Pausa Live
 
 Retiradas las publicaciones abiertas de 1.0 con respaldo previo y ensayo de migración actualizado. Se conservan el catálogo y los puntos registrados.
+
+## 2026-12-22 · Publicación web
+
+Se incorporan dependencias de ejecución web separadas y [procedimiento de corte](CORTE.md) para la instalación existente.
