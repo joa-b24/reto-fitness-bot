@@ -187,3 +187,5 @@ Al cambiar una decisión, añadir una entrada fechada con motivo, alternativas y
 2026-12-22 · FQ-11-01 · Se mantiene D-77. El vínculo histórico se valida con la cuenta completa y el UUID. No registrar identificadores ni enlaces en Git.
 
 2026-12-22 · D-78 · FQ-11-01. Separar la creación de cuentas no confirmadas del envío manual de invitaciones D-77 para disponer de UUID antes del despliegue.
+
+2026-12-22 · D-79 · FQ-11-01. La usuaria autoriza mantener una tercera cuenta únicamente en Sheets. Seleccionar las dos cuentas confirmadas por correspondencia explícita, sin inferir el rol por orden ni reasignar datos. Para D-76 aplicar los inicios de temporada de 006, incluidos los del archivo, y las cinco franjas iniciales editables. No repetir el calendario en el corte.

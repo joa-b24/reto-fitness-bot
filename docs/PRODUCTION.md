@@ -183,11 +183,17 @@ SELECT public, file_size_limit, allowed_mime_types,
 FROM storage.buckets WHERE id = 'fitquest-media';
 ~~~
 
-En este destino ya están instalados 001–005 y 007. Queda 006 una sola vez tras validar perfiles y fechas de alta. Si el corte importa el calendario completo, evitar la carga manual duplicada.
+En fitquest ya están instalados 001–007. No repetir el alta de cuentas ni los lotes. [T-22](TESTING.md#perfiles-006) registra los perfiles y el calendario existentes. Antes de cualquier corte probar el cargador con una copia de esta base. Debe conservar los UUID de perfiles, temporadas, bimestres y franjas existentes. El cargador temporal actual no resuelve este caso.
 
 Usar `FQ_STORAGE=supabase` con la clave publicable y la sesión de cada participante. Probar con cuentas autorizadas que otra cuenta no puede listar, leer ni insertar en la carpeta ajena. Comprobar que no hay sobreescritura, acceso anónimo ni URL pública. Las imágenes históricas se preparan en local. Su transferencia al bucket con credencial de instalación y verificación de huellas queda para el corte de 11D.
 
 El aviso de administración se muestra desde el 90 % y se actualiza al abrir la aplicación, al subir una foto y periódicamente. Suma los tamaños registrados en Storage del proyecto, incluyendo Visión. `FQ_STORAGE_BYTES` permite ajustar el presupuesto en bytes, por defecto 1000000000. Descontar el consumo de otros proyectos que compartan cuota y comprobar Usage periódicamente. La cifra no mide transferencia.
+
+### Mapa privado vigente
+
+El directorio está en el equipo de administración con permisos del usuario de Windows. Establecer en la terminal privada `$env:FQ_DIRECTORY = Join-Path $env:LOCALAPPDATA 'FitQuest-11C\directory.json'`. Mantener una copia cifrada del directorio y de su archivo hermano `directory.excluded`. Este último identifica por huella la única cuenta excluida de la importación. Conservarlo solo para la conciliación local. El servidor requiere únicamente el directorio privado.
+
+En el ensayo autorizado usar `--release-history --private-map`. La selección en memoria se realiza antes de validar totales y descargar archivos. Una identidad adicional o una variación del número de hitos sin titular requiere revisión. No ampliar la selección para resolver un error. No enviar invitaciones hasta que 2.0 esté disponible.
 
 ### Secuencia de preparación
 
@@ -238,7 +244,7 @@ Mantener 1.0 hasta el corte. [Render Free](https://render.com/docs/free) descart
 
 1. Confirmar el proyecto de producción en Connect, verificar el identificador por un segundo medio y usar exclusivamente su conexión TLS verificada. Separar las credenciales de instalación y ejecución. Comprobar Auth, extensión btree_gist en extensions, versión y estado previo del esquema. Si ya hay datos, detener la instalación inicial y preparar una actualización incremental.
 2. Pausar escrituras de web, bot y tareas. Registrar la hora y conservar una exportación privada de todas las hojas, referencias de archivos y copia recuperable del destino. Comprobar la restauración antes de continuar.
-3. Comprobar qué migraciones están instaladas y aplicar solo las pendientes ya ensayadas en transacción. Usar nombres con esquema como fitquest.profiles fuera del lote. Crear o invitar cuentas individuales, confirmar sus UUID, cargar perfiles y temporadas con participantes. Verificar acceso denegado a identidades anónimas, inactivas y cruzadas.
+3. Comprobar qué migraciones están instaladas y aplicar solo las pendientes ya ensayadas en transacción. Usar nombres con esquema como fitquest.profiles fuera del lote. Verificar los UUID y reconciliar los perfiles y calendarios ya existentes sin duplicar altas. Verificar acceso denegado a identidades anónimas, inactivas y cruzadas.
 4. Simular con la exportación congelada. Importar por lotes trazables en orden de dependencia, repetir y exigir cero nuevas filas. Conciliar por perfil, fecha, origen y temporada los hábitos, mediciones, planes, sesiones, movimientos, resultados, logros, rachas, premios, castigos, fotos y referencias. Comparar los seis bimestres y su suma anual. Documentar exclusiones aprobadas.
 5. Probar lectura, escritura y corrección desde la versión de producción con el rol limitado. Cambiar una sola vez web y bot al mismo destino. Habilitar una única instancia de tareas al final. Revisar errores, totales y envíos duplicados. Conservar Sheets congelado durante la revisión.
 

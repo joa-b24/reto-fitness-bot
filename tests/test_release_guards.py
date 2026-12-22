@@ -13,9 +13,32 @@ from scripts.check_deployment import assets
 from scripts.release_audit import consecutive_entries, streak
 from scripts.release_aux import weeks
 from scripts.release_media import download
+from scripts.history_rehearsal import digest
+from scripts.release_import import selected_history
 
 
 class ReleaseGuards(TestCase):
+    def test_selected_history(self):
+        history = {tab: [["x"], ["a"], ["b"]] for tab in
+                   ("Datos", "LogrosUsuario", "Fotos", "LeaderboardTotal")}
+        private = {"Usuario":"x", "PesoMeta":""}
+        general = {"Usuario":"", "PesoMeta":""}
+        tabs = {"Metas":[private], "Rachas":[{"Usuario":"a","_negative_limit":2}],
+                "Checkpoints":[private, general, {"Usuario":"", "PesoMeta":1},
+                               {"Usuario":"unknown","PesoMeta":""}]}
+        scoped, aux = selected_history(history, tabs, {"a","b"}, digest("x"))
+        self.assertTrue(all(rows == [["a"],["b"]] for rows in scoped.values()))
+        self.assertEqual(aux["Checkpoints"], [general])
+        self.assertEqual(aux["Metas"], [])
+        self.assertEqual(aux["Rachas"][0]["_negative_limit"],1)
+        self.assertEqual(tabs["Rachas"][0]["_negative_limit"],2)
+        self.assertEqual(len(history["Datos"]),3)
+        with self.assertRaises(ValueError):
+            selected_history(history, tabs, {"a","b"}, digest("b"))
+        history["Datos"].append(["new"])
+        with self.assertRaises(ValueError):
+            selected_history(history, tabs, {"a","b"}, digest("x"))
+
     def test_weeks(self):
         self.assertEqual(weeks({"Fase":1,"Semana":46113}),(1,4))
         self.assertEqual(weeks({"Fase":3,"Semana":46302}),(7,10))

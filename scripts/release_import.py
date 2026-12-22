@@ -11,6 +11,36 @@ AUX = ("Metas", "Visión", "Plan", "Checkpoints", "RetosHistóricos", "Rachas",
        "Leaderboard", "Estadísticas")
 
 
+def selected_history(history, tabs, included, excluded_hash):
+    """D-79. Seleccionar en memoria antes de importar, auditar o descargar imágenes."""
+    names = {row[0] for row in history["Datos"]}
+    excluded = {name for name in names if digest(name) == excluded_hash}
+    if len(excluded) != 1 or names - excluded != set(included):
+        raise ValueError("Se requiere revisar la cobertura de identidades")
+    selected = dict(history)
+    for key in ("Datos", "LogrosUsuario", "Fotos", "LeaderboardTotal"):
+        selected[key] = [row for row in history[key] if row[0] not in excluded]
+        if any(row[0] not in included for row in selected[key]):
+            raise ValueError("Cuenta histórica inesperada")
+    # Las fórmulas de rachas negativas antiguas limitaban filas físicas de Datos.
+    scoped = dict(tabs)
+    for key in (*AUX, *CATALOG):
+        if key in tabs:
+            scoped[key] = [dict(row) for row in tabs[key] if row.get("Usuario") not in excluded]
+    for row in scoped.get("Rachas", []):
+        if "_negative_limit" in row:
+            prefix = history["Datos"][:row["_negative_limit"]]
+            row["_negative_limit"] = sum(r[0] in included for r in prefix)
+    # D-70. Solo quedan hitos asignados o generales sin objetivo personal.
+    checkpoints = scoped.get("Checkpoints", [])
+    valid = [r for r in checkpoints if r["Usuario"] in included
+             or (not r["Usuario"] and r["PesoMeta"] == "")]
+    if len(checkpoints) - len(valid) != 2:
+        raise ValueError("Revisar las excepciones de hitos antes de importar")
+    scoped["Checkpoints"] = valid
+    return selected, scoped
+
+
 def snapshot(book):
     history = read_history(book)
     tabs = {}

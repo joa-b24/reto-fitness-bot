@@ -399,3 +399,10 @@ Pasaron 60 pruebas Python y 14 JavaScript, ESLint de las dos pantallas de acceso
 2026-12-22 · T-21 · Revisada la comparación exacta de las cuentas de Datos en tests/check_release.py. No se ejecutó el ensayo privado ni se verificaron cuentas reales.
 
 2026-12-22 · T-21 · Siete pruebas de test_auth_link.py correctas con dobles, incluida alta de dos cuentas sin confirmar ni copiar enlaces. Comprobado --help. Sin altas remotas por el agente.
+
+<a id="perfiles-006"></a>
+## 2026-12-22 · T-22 · FQ-11-01
+
+- Coinciden los dos correos previstos y sus UUID distintos en Auth. Las cuentas siguen sin confirmar. Mapa privado bajo permisos del usuario local fuera de Git. Prueba de selección en test_release_guards.py, seis pruebas correctas. Se descartan las filas de la cuenta excluida y los dos hitos de D-70 sin modificar las hojas ni el límite físico histórico de las fórmulas.
+- Pasaron --release-history --private-map y su repetición con --media. Se seleccionaron 592 de 617 filas, 579 hechos, 31 revisiones, una medición apartada, 30 metas y 11 hitos. Ningún hito aislado importado. Una diferencia explicada por D-52, mismo orden y cero diferencias sin justificar. Segunda aplicación sin altas, rollback y restauración correctos en destino temporal limpio. Diez imágenes verificadas y restauradas solo en local. Cinco publicaciones siguen vigentes.
+- En fitquest se crearon los dos perfiles y se aplicó 006 una vez en la misma transacción, tras verificar el destino y las identidades. Se contrastaron alias y roles por cuenta. Una administradora, una participante, archivo 2026 y temporada activa 2027, seis bimestres, cuatro participaciones con fecha inicial de temporada y cinco horarios distintos por perfil. Cero diarios y movimientos de puntos. No se probó aún el corte sobre una base con estos perfiles y calendario preinstalados.

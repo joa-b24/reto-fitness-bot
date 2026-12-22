@@ -41,8 +41,16 @@ def check(port, password, live, tmp, run):
                 from backend.release import read_directory
                 from uuid import UUID
                 import os
-                directory = read_directory(Path(os.environ["FQ_DIRECTORY"]))
+                private_path = Path(os.environ["FQ_DIRECTORY"])
+                directory = read_directory(private_path)
                 accounts = {row["legacy"]:UUID(row["uid"]) for row in directory.values()}
+                exclusion = private_path.with_suffix(".excluded")
+                if exclusion.exists():
+                    from scripts.release_import import selected_history
+                    history, tabs = selected_history(history, tabs, accounts,
+                                                     exclusion.read_text(encoding="ascii").strip())
+                    names = {r[0] for r in history["Datos"]}
+                    print("Selección verificada · cuentas", len(names), "· filas de Datos", len(history["Datos"]))
                 if len(accounts) != len(directory) or set(accounts) != names:
                     raise ValueError("El mapa no corresponde a las cuentas históricas")
                 identities = {UUID(row["uid"]):(alias,row["role"]) for alias,row in directory.items()}

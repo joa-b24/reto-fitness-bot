@@ -2,6 +2,8 @@
 
 ## FitQuest 2.0 · Sin publicar
 
+- 2026-12-22 · 11C. Perfiles y calendario 006 instalados en transacción. Conciliación local de las dos cuentas autorizadas con descarte explícito de las excepciones.
+
 - 2026-12-22 · 11C. Preparación de cuentas sin confirmar antes de publicar 2.0, independiente de los enlaces de activación.
 
 - 2026-12-22 · 11C. Enlaces manuales para altas y recuperación, pantalla para elegir la contraseña y cierre de sesiones relacionadas.
