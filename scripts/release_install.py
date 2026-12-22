@@ -13,7 +13,7 @@ from backend.photo_bucket import Bucket, BUCKET
 from backend.release import ROOT, read_directory
 from scripts.history_rehearsal import digest
 from scripts.release_audit import audit, check_totals
-from scripts.release_backup import capture, installation_connection, inventory, restore, verify
+from scripts.release_backup import BackupError, capture, installation_connection, inventory, restore, verify
 from scripts.release_cutover import _transfer, BASE, TABLES
 from scripts.release_import import migrate, selected_history, snapshot
 from scripts.release_media import prepare_images, verify_images
@@ -164,7 +164,7 @@ if __name__ == "__main__":
     args = parser.parse_args()
     try:
         install(args.folder,args.apply)
-    except Stop as error:
+    except (Stop, BackupError) as error:
         raise SystemExit(str(error)) from None
     except Exception as error:
         raise SystemExit("Verificación incompleta. Revisar estado antes de continuar. "+type(error).__name__) from None

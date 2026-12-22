@@ -420,3 +420,7 @@ Pausa Live confirmada por la administradora. Copia privada de RetosHistóricos v
 ## T-25 · 2026-12-22 · FQ-11-02
 
 Instalación aislada de requirements-release.txt, importación de backend.release, análisis de los parámetros de Waitress y comprobación estática de recursos correctos en Windows. Sin conexión de producción ni prueba de despliegue en Render. La guía documenta la verificación pendiente en cada fase.
+
+## T-26 · 2026-12-22 · FQ-11-02
+
+Reproducido BackupError de pg_restore con la copia previa. El servidor local rechazaba pg_attver. Con D-83 se recuperó el respaldo en un clúster temporal, se verificó de nuevo su integridad y se procesó la selección guardada dos veces, con 579 altas y luego cero, sin diferencias injustificadas. Pasaron 65 pruebas unitarias. Consulta agregada de producción sin snapshot, registros diarios, puntos ni fotos. Sin reejecutar --apply.

@@ -41,6 +41,8 @@ $corte = Join-Path $base ("corte-" + (Get-Date -Format yyyyMMdd-HHmmss))
 
 Escribir CORTE solo si se cumplen esas condiciones. Introducir localmente la contraseña de instalación y la clave secreta de Storage de fitquest cuando se soliciten. Esperar «Corte y restauración verificados». Conservar before, after, selección e imágenes en almacenamiento cifrado. Si falla, detenerse. Storage puede haber recibido archivos aunque SQL se haya revertido. Si ya hubo commit, comprobar primero el destino y la copia final. Nunca repetir a ciegas.
 
+El incidente de pg_attver del 22 de diciembre se diagnosticó antes de importar y se corrigió en T-26. Para ese intento concreto, conservar la carpeta fallida y generar una nueva con el bloque del paso 3 tras confirmar la congelación y exportación de 1.0. Otros fallos requieren comprobar el estado del destino antes de reintentar.
+
 ## 4. Habilitar únicamente la web
 
 Con la conciliación aprobada, generar y guardar en el gestor de contraseñas una contraseña nueva exclusiva de fq_app. Conectar desde PowerShell con la contraseña de instalación.

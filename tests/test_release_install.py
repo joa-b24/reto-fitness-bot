@@ -7,9 +7,20 @@ from unittest.mock import patch, Mock
 from zoneinfo import ZoneInfo
 
 from scripts import release_install as cut
+from scripts.release_backup import portable_schema
 
 
 class InstallTests(TestCase):
+    def test_only_remove_standalone_provider_column_metadata(self):
+        column = b'ALTER TABLE ONLY fitquest.cells ALTER COLUMN "position" SET '
+        option = column + b'(pg_attver=123);'
+        keep = (column + b'(n_distinct=2);\n' +
+                option.replace(b'fitquest.', b'public.') + b'\n' +
+                b"SELECT 'pg_attver=123';\n")
+        schema = option + b'\r\n' + option.replace(b'"position"', b'code') + b'\n' + keep
+        self.assertEqual(portable_schema(schema), b'\n\n' + keep)
+        self.assertEqual(portable_schema(keep), keep)
+
     def test_active_blocks_before_connecting(self):
         now = datetime(2026,12,22,11,tzinfo=ZoneInfo("America/Mexico_City"))
         tabs = {"RetosHistóricos":[{"Fecha fin válida":t} for t in

@@ -201,3 +201,7 @@ Autorizada la eliminación de las publicaciones pendientes sin esperar al vencim
 ## D-82 · 2026-12-22 · Arranque web
 
 Se propone Waitress en una sola instancia detrás del HTTPS del servicio Python de Render, sin proceso Discord. Mantener las condiciones de D-80. La configuración real del servicio sigue pendiente de comprobar.
+
+## D-83 · 2026-12-22 · Restauración local de copias del proveedor
+
+En el clúster temporal se omiten solo sentencias independientes de metadatos pg_attver de columnas de fitquest que PostgreSQL local rechaza. Mantener intactos archivo, datos, permisos y restricciones. Ante otros errores detener y revisar. Sin cambios en la autorización de corte.

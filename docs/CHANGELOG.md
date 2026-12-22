@@ -146,3 +146,7 @@ Retiradas las publicaciones abiertas de 1.0 con respaldo previo y ensayo de migr
 ## 2026-12-22 · Publicación web
 
 Se incorporan dependencias de ejecución web separadas y [procedimiento de corte](CORTE.md) para la instalación existente.
+
+## 2026-12-22 · Compatibilidad de respaldos
+
+La restauración temporal admite metadatos pg_attver en el esquema de FitQuest. El cargador muestra la etapa fallida de respaldo sin imprimir datos de conexión.

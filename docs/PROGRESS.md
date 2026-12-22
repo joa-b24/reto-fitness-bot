@@ -1,6 +1,6 @@
 # Estado de FitQuest 2.0
 
-**22 de diciembre de 2026** · [Guía completa desde la pausa hasta la publicación web](CORTE.md). Iniciar con el ensayo privado del paso 1. No se ha detenido 1.0 ni ejecutado la importación. Ver T-25.
+**22 de diciembre de 2026** · [Guía completa desde la pausa hasta la publicación web](CORTE.md). El primer corte falló en pg_restore antes de importar. Corrección verificada con la copia original (T-26). Destino sin carga. Confirmar que 1.0 y las ediciones siguen detenidas y conservar la exportación completa antes de reintentar el paso 3 en carpeta nueva.
 
 **2026-12-22 · 11C autorizada y en curso (D-72). 11B en revisión, 11D y 11E con autorización condicionada (D-80).** Destino confirmado mediante lectura. Storage privado, compresión, aviso y respaldo de aplicación implementados y ensayados localmente (D-74, [T-17](TESTING.md#media-11c)). La usuaria confirma captura, verificación y restauración local de la copia inicial tras la corrección [T-18](TESTING.md#roles-11c). Instalación 001–005 presente según [T-19](TESTING.md#instalacion-11c). No repetir el lote. Bucket privado y 007 verificados ([T-20](TESTING.md#storage-007)). [Recuperación manual probada con dobles](TESTING.md#recuperacion-11c). [Dos perfiles y 006 instalados](TESTING.md#perfiles-006). Cuentas pendientes de activación y prueba privada con 2.0. [Evidencia](TESTING.md#conciliacion-11b) y [procedimiento](PRODUCTION.md). Sheets y archivos de origen leídos sin cambios. La administradora ejecutó el lote en Supabase. Sin activación de Discord ni despliegue.
 

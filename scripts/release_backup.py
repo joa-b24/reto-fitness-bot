@@ -108,6 +108,14 @@ def verify(root):
     return manifest
 
 
+def portable_schema(schema):
+    """Omitir solo la opción de columna del proveedor en el esquema temporal."""
+    return re.sub(
+        rb'(?m)^ALTER TABLE ONLY fitquest\.[a-z_][a-z_0-9]* ALTER COLUMN '
+        rb'(?:[a-z_][a-z_0-9]*|"[a-z_][a-z_0-9]*") SET \(pg_attver=[0-9]+\);\r?$',
+        b"", schema)
+
+
 def restore(root, destination, *, on_restored=None):
     """Comprueba la recuperación en un clúster nuevo y efímero en loopback."""
     manifest = verify(root)
@@ -152,7 +160,17 @@ def restore(root, destination, *, on_restored=None):
                     db.execute("INSERT INTO auth.users VALUES (%s,%s) ON CONFLICT(id) DO NOTHING",
                                (UUID(uid),f"restored{i}@example.invalid"))
                 db.execute("ALTER SCHEMA public RENAME TO fixture_public")
-                command(env,"pg_restore","-w","-e","-1","--no-owner","-d","postgres",root/"app.dump")
+                archive = root/"app.dump"
+                schema = tmp/"schema.sql"
+                command(env,"pg_restore","--no-owner","--section=pre-data","-f",schema,archive)
+                original = schema.read_bytes()
+                portable = portable_schema(original)
+                sections = []
+                if portable != original:
+                    schema.write_bytes(portable)
+                    command(env,"psql","-X","-w","-1","-v","ON_ERROR_STOP=1","-d","postgres","-f",schema)
+                    sections = ["--section=data","--section=post-data"]
+                command(env,"pg_restore","-w","-e","-1","--no-owner",*sections,"-d","postgres",archive)
                 if any(db.execute("SELECT rolcanlogin OR rolsuper OR rolbypassrls FROM pg_roles "
                                   "WHERE rolname IN ('postgres','supabase_admin','service_role') "
                                   "AND (rolcanlogin OR rolsuper OR rolbypassrls)")):
