@@ -11,10 +11,7 @@ from keep_alive import keep_alive
 from tasks import (
     recordatorio_diario,
     completar_registros,
-    publicar_reto_diario,
-    publicar_reto_semanal_auto,
     enviar_resumen_semanal,
-    publicar_bingo_auto,
     fin_semana_auto,
     estadistica_diaria,
     revisar_logros_auto,
@@ -35,10 +32,7 @@ async def on_ready():
     loops = [
         recordatorio_diario,
         completar_registros,
-        publicar_reto_diario,
-        publicar_reto_semanal_auto,
         enviar_resumen_semanal,
-        publicar_bingo_auto,
         fin_semana_auto,
         estadistica_diaria,
         revisar_logros_auto,
@@ -90,27 +84,8 @@ async def on_message(message):
         await message.channel.send(msg)
         return
 
-    if content.startswith("!reto_semanal"):
-        try:
-            msg = publicar_reto_semanal()
-        except Exception as e:
-            logger.error(f"Error en !reto_semanal: {e}", exc_info=True)
-            msg = f"❌ Error al publicar reto semanal: {e}"
-        await message.channel.send(msg)
-        return
-
-    # --- Mini reto (YA AUTOMATIZADO)
-    if content.startswith("!mini_reto"):
-        msg = publicar_mini_reto()
-        await message.channel.send(msg)
-        return
-
-    # --- Bingo (AUN NO AUTOMATIZADO)
-    if content.startswith("!bingo"):
-        msg, buffer = publicar_bingo()
-        await message.channel.send(msg,
-                                   file=discord.File(fp=buffer,
-                                                     filename="bingo.png"))
+    # Ventana de transición. Las validaciones de retos existentes siguen activas.
+    if content.startswith(("!reto_semanal", "!mini_reto", "!bingo")):
         return
 
     # --- Validar reto o bingo
