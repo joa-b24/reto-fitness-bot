@@ -214,7 +214,7 @@ def web(db, port, ids):
         assert c.post(photo, base_url=origin, data=buf.getvalue(),
                       headers={"Origin":origin,"X-FitQuest-Account":"alias1"}).status_code == 200
         url = get("/api/fotos").json[0]["url"]
-        assert get(url).status_code == 200
+        assert get(url).status_code == 200 and get(url).mimetype == "image/webp"
         from scripts.release_media import prepare_images, verify_images
         from psycopg.types.json import Jsonb
         from scripts.history_rehearsal import digest
@@ -239,6 +239,7 @@ def web(db, port, ids):
         assert get(tile_url).status_code == 403
         assert get(url).status_code == 403 and not get("/api/fotos").json
         assert get("/api/discord").json["available"]
+        check_bucket(db, directory, origin, auth, connect, code, day, buf.getvalue())
         print("Origen HTTPS, acceso, sesión, API, fotos, cierre y administración OK")
         if "--preview" in sys.argv:
             app = application(origin,directory,photos,auth,connect)
@@ -268,6 +269,8 @@ def browser(app, tmp):
         def log(self, *args):
             pass
 
+    # El umbral y el rol se prueban en check_bucket. Aquí se prueba la presentación.
+    app.view_functions["storage_status"] = lambda: {"warning": True}
     static = tmp/"client"
     shutil.copytree(app.config["REACT_BUILD"], static)
     app.config["REACT_BUILD"] = static
@@ -302,3 +305,80 @@ def browser(app, tmp):
         server.shutdown()
         server.server_close()
         thread.join()
+
+def check_bucket(db, directory, origin, auth, connect, code, day, raw):
+    from backend.photo_bucket import Bucket
+    from backend.release import application
+    from unittest.mock import patch
+    root = Path(__file__).resolve().parents[1]
+    db.execute((root/"tests/sql/media_fixture.sql").read_text(encoding="utf8"))
+    db.execute((root/"release/007_storage.sql").read_text(encoding="utf8"))
+    uid, other = (directory[n]["uid"] for n in ("alias1", "alias0"))
+    name = f"{uid}/{day}.webp"
+    with db.transaction():
+        db.execute("SET LOCAL ROLE authenticated")
+        db.execute("SELECT set_config('fixture.uid',%s,true)",(uid,))
+        db.execute("INSERT INTO storage.objects(bucket_id,name,metadata) VALUES ('fitquest-media',%s,'{}')",(name,))
+        assert db.execute("SELECT count(*) FROM storage.objects").fetchone()[0] == 1
+        db.execute("SELECT set_config('fixture.uid',%s,true)",(other,))
+        assert db.execute("SELECT count(*) FROM storage.objects").fetchone()[0] == 0
+        try:
+            with db.transaction():
+                db.execute("INSERT INTO storage.objects(bucket_id,name,metadata) VALUES ('fitquest-media',%s,'{}')",(name.replace(day,"2025-01-01"),))
+        except psycopg.errors.InsufficientPrivilege:
+            pass
+        else:
+            raise AssertionError("Storage permitió escritura ajena")
+    db.execute("""UPDATE storage.objects SET metadata=jsonb_build_object('size',900)""")
+    bucket = Bucket("a"*20, "fixture", 1000)
+    app = application(origin, directory, bucket, auth, connect)
+    app.testing = True
+    store = {}
+    def request(method, path, token, body=None):
+        assert token == "alias1"
+        if "list/" in path:
+            assert body["prefix"] == uid+"/"
+            return [{"name":key.split("/")[-1]} for key in store]
+        assert path.endswith("/"+name)
+        if method == "POST":
+            store[name] = body
+            return {}
+        return store[name]
+    with patch.object(bucket,"request",request):
+        for alias in ("alias1","alias0"):
+            c = app.test_client()
+            headers = {"Origin":origin,"X-FitQuest-Account":alias}
+            assert c.post("/api/auth/login",base_url=origin,headers=headers,
+                          json=dict(account=alias,password=code)).status_code == 200
+            assert c.get("/api/storage-status",base_url=origin).json == {"warning":alias=="alias0"}
+            if alias == "alias1":
+                url = "/api/progress-photo/"+day
+                for status in (200,409):
+                    assert c.post(url,base_url=origin,headers=headers,data=raw).status_code == status
+                link = c.get("/api/fotos",base_url=origin).json[0]["url"]
+                assert c.get(link,base_url=origin).data == store[name]
+    from scripts.release_backup import capture, restore, environment
+    from tempfile import TemporaryDirectory
+    env = environment()
+    env.update(PGUSER="fixture",PGPASSWORD=db.info.password,PGHOST="127.0.0.1",
+               PGPORT=str(db.info.port),PGDATABASE="postgres")
+    with TemporaryDirectory() as tmp, patch.object(bucket, "object", return_value=store[name]):
+        command_args = ("-h","127.0.0.1","-p",env["PGPORT"],"-U","fixture","-w")
+        from scripts.release_backup import command
+        command(env,"createdb",*command_args,"empty_destination")
+        with psycopg.connect(host="127.0.0.1",port=db.info.port,user="fixture",
+                             password=db.info.password,dbname="empty_destination",autocommit=True) as empty:
+            empty.execute("CREATE SCHEMA auth; CREATE TABLE auth.users(id uuid)")
+            empty.execute("CREATE ROLE postgres NOLOGIN; CREATE ROLE supabase_admin NOLOGIN; CREATE ROLE service_role NOLOGIN")
+            empty.execute("GRANT USAGE ON SCHEMA public TO postgres, anon, authenticated, service_role")
+            empty.execute("ALTER DEFAULT PRIVILEGES FOR ROLE supabase_admin IN SCHEMA public GRANT SELECT ON TABLES TO service_role")
+            empty.execute("ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public GRANT EXECUTE ON FUNCTIONS TO authenticated")
+            empty.execute("CREATE SCHEMA storage; CREATE TABLE storage.objects(bucket_id text,name text,version text)")
+            baseline = Path(tmp)/"baseline"
+            capture(baseline,empty,dict(env,PGDATABASE="empty_destination"),bucket)
+            restore(baseline,Path(tmp)/"initial")
+        source = Path(tmp)/"backup"
+        capture(source,db,env,bucket)
+        restore(source,Path(tmp)/"recovered")
+        assert (Path(tmp)/"recovered"/name).read_bytes() == store[name]
+    print("Storage privado, separación, WebP y aviso de administración OK")
