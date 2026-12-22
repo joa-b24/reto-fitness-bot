@@ -395,3 +395,7 @@ Pasó tests/check_sql.py --release con 204800 bytes en la base temporal, incluye
 ## 2026-12-22 · T-21 · FQ-11-01
 
 Pasaron 60 pruebas Python y 14 JavaScript, ESLint de las dos pantallas de acceso, build:release con aviso de tamaño y check_deployment. tests/test_auth_link.py usa dobles locales para alta, recuperación, denegación de origen y cuenta ajenos, enlace usado, perfil inactivo, errores y cierre de sesión. check_sql.py --release --browser pasó con Auth simulado en Chrome. Se verificó la retirada del fragmento, la confirmación desigual, el cambio y el retorno al acceso. Sin generación real, prueba del portapapeles personal, envío ni publicación.
+
+2026-12-22 · T-21 · Revisada la comparación exacta de las cuentas de Datos en tests/check_release.py. No se ejecutó el ensayo privado ni se verificaron cuentas reales.
+
+2026-12-22 · T-21 · Siete pruebas de test_auth_link.py correctas con dobles, incluida alta de dos cuentas sin confirmar ni copiar enlaces. Comprobado --help. Sin altas remotas por el agente.

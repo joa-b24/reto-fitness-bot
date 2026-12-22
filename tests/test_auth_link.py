@@ -8,7 +8,7 @@ from flask import Flask
 
 from backend.dev_sessions import install
 from backend.supabase_dev import CheckError, client
-from scripts.auth_link import generate
+from scripts.auth_link import generate, prepare
 
 
 class AuthLinkTests(TestCase):
@@ -66,6 +66,24 @@ class AuthLinkTests(TestCase):
         self.assertEqual(self.post(self.payload).status_code,422)
         self.call.assert_called_with("logout?scope=local", self.session["access_token"])
         self.assertEqual(self.post(dict(self.payload,type="invite")).json, {"ok":True,"remote":False})
+
+    @patch("scripts.auth_link.HTTPSConnection")
+    def test_prepare_two_unconfirmed_without_links(self, connection):
+        import json
+        emails = [self.email, "other@example.invalid"]
+        response = connection.return_value.getresponse.return_value
+        response.status = 200
+        response.read.side_effect = [json.dumps(dict(email=e,id=str(uuid4()))) for e in emails]
+        with patch("builtins.input",side_effect=["a"*20,"SI",""]), patch("builtins.print"), \
+                patch("scripts.auth_link.getpass",side_effect=["sb_secret_"+token_hex(),
+                      self.email,self.email,emails[1],emails[1]]), patch("scripts.auth_link.subprocess.run") as clip:
+            prepare("a"*20)
+        clip.assert_not_called()
+        calls = connection.return_value.request.call_args_list
+        self.assertEqual(len(calls),2)
+        for email,c in zip(emails,calls):
+            self.assertEqual(c.args[:2],("POST","/auth/v1/admin/users"))
+            self.assertEqual(json.loads(c.args[2]),{"email":email,"email_confirm":False})
 
     @patch("scripts.auth_link.HTTPSConnection")
     def test_admin_link(self, connection):

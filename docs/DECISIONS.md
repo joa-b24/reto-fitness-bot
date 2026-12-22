@@ -183,3 +183,7 @@ Al cambiar una decisión, añadir una entrada fechada con motivo, alternativas y
 2026-12-22 · FQ-11-01 · Sin cambio de autorización. Se propone mantener la URL de Render y valorar invitaciones individuales generadas desde un entorno privado. Pendiente decidir el canal.
 
 2026-12-22 · D-77 · FQ-11-01. Aceptada la generación local de enlaces individuales de invitación y recuperación con entrega privada manual sin SMTP. Se recomienda una cuenta por participante y asignar admin a la cuenta habitual de la administradora. Sin altas, asignación efectiva ni envíos en esta sesión.
+
+2026-12-22 · FQ-11-01 · Se mantiene D-77. El vínculo histórico se valida con la cuenta completa y el UUID. No registrar identificadores ni enlaces en Git.
+
+2026-12-22 · D-78 · FQ-11-01. Separar la creación de cuentas no confirmadas del envío manual de invitaciones D-77 para disponer de UUID antes del despliegue.

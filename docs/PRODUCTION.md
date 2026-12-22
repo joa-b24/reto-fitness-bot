@@ -101,6 +101,16 @@ El proyecto ya existe en [Free](https://supabase.com/pricing) según D-71. Revis
 - En Database → Backups verificar fecha, retención y [restauración](https://supabase.com/docs/guides/platform/backups) en un entorno aislado. En Free preparar exportaciones privadas externas. Incluir los objetos privados en la copia externa. Revisar [facturación](https://supabase.com/docs/guides/platform/billing-on-supabase) de la organización, cómputo de ambos proyectos, uso y extras.
 - Para el paso 2 usar la utilidad privada de invitación descrita abajo y comprobar las cuentas en [Authentication → Users](https://supabase.com/docs/guides/auth/users). Buscar cada correo en Users, copiar su UID y contrastar el campo legacy con la primera columna de Datos en Sheets. Una entrada por cuenta. El ensayo valida la cobertura del origen sin comprobar el par correo y UID en Auth real.
 
+### Preparar las cuentas antes de publicar
+
+En PowerShell privado desde la raíz, ejecutar una sola vez por grupo de altas nuevas.
+
+~~~powershell
+.\.venv\Scripts\python.exe -B -m scripts.auth_link --prepare
+~~~
+
+Comprobar la referencia de fitquest, introducir localmente la clave secreta del proyecto y escribir cada correo dos veces. Responder SI para continuar o pulsar Enter al terminar. Se crean cuentas sin confirmar, sin asignar rol en FitQuest ni generar enlaces. Cada alta es independiente. Ante un error consultar Authentication → Users y repetir solo las que falten. Validar los UUID y la correspondencia histórica antes de crear perfiles. Reservar --invite para cuando la web 2.0 esté operativa.
+
 ### Generar un enlace privado para recuperar el acceso
 
 Con FitQuest 2.0 en HTTPS y perfiles activos, abrir PowerShell en la raíz en el equipo privado de administración. Verificar primero la identidad de la solicitante por un canal conocido. El enlace da acceso al cambio de contraseña. No compartirlo con terceras personas ni generar enlaces para probar en cuentas reales.
@@ -182,7 +192,7 @@ El aviso de administración se muestra desde el 90 % y se actualiza al abrir la 
 ### Secuencia de preparación
 
 1. Confirmar proyecto, versión, btree_gist en extensions, ausencia de esquema fitquest y roles previos, Auth por invitación, copias recuperables y costes. Mantener fitquest fuera de los esquemas expuestos a la API pública.
-2. Invitar a las participantes y verificar los correos y UUID. Preparar un archivo JSON UTF-8 privado fuera del repositorio. Cada clave es un alias público único de 1 a 32 caracteres que comienza por letra y solo admite letras ASCII minúsculas, números y guion bajo. Su valor es un objeto con uid, email en minúsculas, role (admin o participant) y legacy con la cuenta exacta de Sheets. Nunca incluir contraseñas.
+2. Preparar las cuentas sin enviar enlaces y verificar los correos y UUID. Preparar un archivo JSON UTF-8 privado fuera del repositorio. Cada clave es un alias público único de 1 a 32 caracteres que comienza por letra y solo admite letras ASCII minúsculas, números y guion bajo. Su valor es un objeto con uid, email en minúsculas, role (admin o participant) y legacy con la cuenta exacta de Sheets. Nunca incluir contraseñas.
 3. Apuntar FQ_DIRECTORY al archivo de cuentas históricas y añadir --private-map al ensayo --release-history. Verifica formato, unicidad, exactamente una administradora y cobertura contra el origen. Nunca inferir el rol por orden de las filas. Confirmar por separado el mapa contra Auth.
 4. **Instalación inicial ya detectada en fitquest el 22 de diciembre ([T-19](TESTING.md#instalacion-11c)). No repetir en este proyecto.** Para una base nueva, revisar el SQL generado con el comando siguiente. Solo imprime el lote 001–005. No aplicarlo hasta confirmar el destino y disponer de respaldo. Los roles fq_app y fq_discord nacen sin LOGIN. Habilitarlos con claves independientes por canal privado al activar cada servicio. Separar el rol de instalación. Crear perfiles por UUID con display_name igual al alias y rol explícito. Revisar altas, fechas y franjas de release/006_calendar.sql antes de ejecutarlo una sola vez en transacción tras los perfiles.
 

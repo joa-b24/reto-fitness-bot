@@ -2,6 +2,8 @@
 
 ## FitQuest 2.0 · Sin publicar
 
+- 2026-12-22 · 11C. Preparación de cuentas sin confirmar antes de publicar 2.0, independiente de los enlaces de activación.
+
 - 2026-12-22 · 11C. Enlaces manuales para altas y recuperación, pantalla para elegir la contraseña y cierre de sesiones relacionadas.
 
 - 2026-12-22 · 11C. Instalado 007 en fitquest. Se acepta el límite del panel de 204800 bytes y se mantienen las imágenes de la aplicación en 200000 bytes como máximo.

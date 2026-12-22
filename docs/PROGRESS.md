@@ -172,3 +172,7 @@ Pospuestos según [SPECIFICATION](SPECIFICATION.md). La antigua propuesta de lim
 2026-12-22 · 11C · La usuaria confirma el subdominio de Render para 1.0. Pendiente verificar el destino de activación en 2.0, decidir la entrega de invitaciones y probar la creación de contraseña antes de invitar. Sin cambios de servicios.
 
 2026-12-22 · FQ-11-01. D-77 implementada en local y ensayada en T-21. Dos cuentas previstas, sin guardar datos personales en Git. Siguiente paso coordinar altas de Auth, mapa privado, perfiles y disponibilidad de 2.0 antes de distribuir enlaces. Pendiente prueba real. Sin activar servicios.
+
+2026-12-22 · FQ-11-01 · La administradora identificó a las titulares de las dos cuentas históricas. Pendiente cotejar los valores completos de Datos con el mapa privado y los UUID de Auth. Sin altas ni envíos.
+
+2026-12-22 · 11C · Preparación de cuentas disponible mediante --prepare. Última consulta de lectura sin altas ni perfiles. Siguiente acción local de administración y verificación de cuentas antes de 006.
