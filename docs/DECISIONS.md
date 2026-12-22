@@ -193,3 +193,7 @@ Al cambiar una decisión, añadir una entrada fechada con motivo, alternativas y
 ## D-80 · 2026-12-22 · Transición de 1.0 a 2.0
 
 La administradora autoriza mantener 1.0 operativa y suspender únicamente nuevas publicaciones de retos y bingos. Autoriza 11D una vez cerradas las publicaciones, congelado el origen y verificada la recuperación. Autoriza 11E solo para la web después de conciliación y validación privada. Revisar Render y UptimeRobot. Quedan fuera Discord 2.0 y envíos reales.
+
+## D-81 · 2026-12-22 · Retirada de publicaciones abiertas
+
+Autorizada la eliminación de las publicaciones pendientes sin esperar al vencimiento. Se retiraron seis, incluido un mini-reto adicional, solo de RetosHistóricos. Se mantiene D-80 para el corte y la activación. No se publicaron reemplazos.

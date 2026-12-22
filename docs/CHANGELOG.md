@@ -138,3 +138,7 @@ El [README raíz](../README.md) describe el sistema existente. Su versión de re
 ## 2026-12-22 · Preparación de 11D
 
 El cargador admite el calendario y los perfiles instalados. Se añade un ensayo sobre copia restaurada y control de publicaciones vigentes. Pausa de nuevas publicaciones preparada por separado para 1.0, pendiente de despliegue.
+
+## 2026-12-22 · Pausa Live
+
+Retiradas las publicaciones abiertas de 1.0 con respaldo previo y ensayo de migración actualizado. Se conservan el catálogo y los puntos registrados.

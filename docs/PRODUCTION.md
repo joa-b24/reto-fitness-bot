@@ -242,6 +242,8 @@ Mantener 1.0 hasta el corte. [Render Free](https://render.com/docs/free) descart
 
 ## Pausa previa y ensayo de 11D
 
+Pausa ya confirmada Live el 22 de diciembre. No repetir el cambio. Procedimiento de referencia para 1.0
+
 En Render comprobar que el servicio del bot usa main y corresponde a la versión de origen de la pausa. Si difiere, revisar el cambio antes de desplegar. Seleccionar `fitquest/pausa-retos-1` en Settings → Branch. Mantener variables y comandos. Verificar que f463953 figure Live, que la web funcione y que se sigan validando retos abiertos. No cambiar todavía UptimeRobot ni seleccionar `fitquest/etapas-11a-11b`, que contiene 2.0.
 
 Con la configuración privada del respaldo, FQ_DIRECTORY y su archivo .excluded, ejecutar en terminal privada `python -B -m scripts.release_install RUTA_NUEVA` sobre un volumen cifrado fuera del repositorio. Sin --apply solo lee los servicios y conserva copia, selección e imágenes privadas. Revisar el ensayo antes del corte.

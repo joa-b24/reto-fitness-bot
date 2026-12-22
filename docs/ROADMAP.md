@@ -91,7 +91,7 @@ Autorizadas 11A y 11B según D-64 e infraestructura 11C según D-72. [Procedimie
 | Bloque | Dependencia y trabajos | Criterio y estado |
 |---|---|---|
 | FQ-11-01 · 11A | Base 1–10. release/, backend/release.py, cliente e importador | Esquema reversible, servidor aislado, interfaz sin ejemplos e importación reproducible. Probado localmente. Pendiente cargador definitivo y revisión |
-| FQ-11-01 · 11B | 11A y lectura autorizada. Conciliar, repetir y restaurar | [Ensayo local verificado](TESTING.md#conciliacion-11b). [Mapa y exclusiones probados](TESTING.md#perfiles-006). Pendientes retos vigentes y aceptación |
+| FQ-11-01 · 11B | 11A y lectura autorizada. Conciliar, repetir y restaurar | [Ensayo local verificado](TESTING.md#conciliacion-11b). [Mapa y exclusiones probados](TESTING.md#perfiles-006). [Cero vigentes](TESTING.md#pausa-live). Pendiente aceptación |
 | FQ-11-01 · 11C | Administradora, proyecto, Auth y alojamiento | En curso. Destino comprobado y [ensayo de Storage y copias](TESTING.md#media-11c) superado en local. [Copia inicial restaurada localmente](TESTING.md#roles-11c). [Esquema y roles sin LOGIN verificados](TESTING.md#instalacion-11c). [007 instalado](TESTING.md#storage-007). [Recuperación local probada](TESTING.md#recuperacion-11c). [Perfiles y 006 instalados](TESTING.md#perfiles-006). Pendientes alojamiento, activaciones y prueba por cuenta |
 | FQ-11-02 · 11D | Corte condicionado por D-80 tras aceptación 11A–C | Transferencia y rollback probados localmente. Pendiente fuente congelada, destino verificado, conciliación firmada y publicaciones cerradas |
 | FQ-11-02 · 11E | Solo web tras 11D y validación privada (D-80) | Cliente y sondeo WSGI locales probados. Pendientes alojamiento, HTTPS y única fuente de escritura |

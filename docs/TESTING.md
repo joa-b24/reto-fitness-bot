@@ -411,3 +411,8 @@ Pasaron 60 pruebas Python y 14 JavaScript, ESLint de las dos pantallas de acceso
 ## T-23 · 2026-12-22 · FQ-11-02
 
 Pasaron 64 pruebas con `python -B -m unittest discover -s tests` y el ensayo temporal `python -B tests/check_sql.py --release`. Incluyen bloqueo por vigencia, conflicto de foto sin sobrescritura, construcción repetida del candidato, rechazo de calendario modificado, rollback y repetición sin altas con y sin perfiles. Pausa 1.0 revisada estáticamente en rama separada. Sin prueba del servicio Render ni del flujo integral de instalación en producción.
+
+<a id="pausa-live"></a>
+## T-24 · 2026-12-22 · FQ-11-01
+
+Pausa Live confirmada por la administradora. Copia privada de RetosHistóricos verificada antes de retirar las seis filas abiertas. Las 211 restantes coinciden íntegramente. Pasó `tests/check_sql.py --release-history --private-map --media` con dos cuentas, 592 filas, 579 hechos, 31 revisiones, una medición apartada, cero altas al repetir, cero diferencias sin justificar y cero vigentes. Restauración local verificada. Revisión estática de Discord sin enviar mensajes. En 1.0 la ayuda anuncia publicaciones bloqueadas y el validador busca columnas Tipo de reto y Puntos asignables donde la hoja usa Tipo y Puntos.
