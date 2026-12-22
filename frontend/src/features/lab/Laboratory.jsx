@@ -121,8 +121,12 @@ function ProgressPhoto({user, day, disabled, marked, toggle}) {
       const result = await fetch('/api/progress-photo/'+day, {method:'POST', headers:{'X-FitQuest-Account':user}, body:file})
       if (result.status===401) window.dispatchEvent(new Event('fitquest:expired'))
       if (result.status===409) setMessage('Ya tienes una foto para esta fecha.')
+      else if (result.status===503) setMessage('Almacenamiento no disponible. Vuelve a intentarlo.')
       else if (!result.ok) setMessage('Usa una imagen JPG, PNG o WebP de hasta 6 MB y 16 megapíxeles.')
-      else setMessage('Foto guardada en este equipo.')
+      else {
+        setMessage('Foto guardada.')
+        if (import.meta.env.MODE === 'fitquest') mutate('/api/storage-status?user='+user)
+      }
       await refresh()
       invalidate()
     } catch { setMessage('No se pudo confirmar la carga.') }

@@ -51,10 +51,11 @@ def main():
         if args.config or args.smoke:
             from backend.release import configuration
             _,_,photos,_,_ = configuration(os.environ)
-            with TemporaryFile(dir=photos) as probe:
-                probe.write(b"ok")
-                probe.flush()
-            print("Configuración local y escritura temporal verificadas")
+            if isinstance(photos, Path):
+                with TemporaryFile(dir=photos) as probe:
+                    probe.write(b"ok")
+                    probe.flush()
+            print("Configuración local comprobada sin conectar servicios")
         if args.smoke:
             from backend.release import create
             smoke(create(),os.environ["FQ_ORIGIN"])

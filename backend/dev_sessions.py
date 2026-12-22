@@ -13,7 +13,7 @@ COOKIE = "fq_dev_session"
 ORIGIN = "http://127.0.0.1:8081"
 READS = frozenset("/api/" + route for route in (
     "latest ranking points habits heatmap kpi checkpoints vision plan metas "
-    "fotos historia retos logros logros-usuario hard75").split())
+    "fotos storage-status historia retos logros logros-usuario hard75").split())
 
 
 @dataclass
@@ -162,6 +162,7 @@ def install(app, call, profile_check=None, admin_check=None):
         if request.args.getlist("user") not in ([], [g.account]):
             abort(403)
         g.photo_scope = session.photo_scope
+        g.photo_token = session.token
         if app.config.get("DEV_FEATURES") and request.endpoint == "progress_photo":
             request.max_content_length = 6 * 1024**2
             if request.method == "GET" and request.args.getlist("view") != [g.photo_scope]:

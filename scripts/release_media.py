@@ -1,11 +1,10 @@
 """Copia privada sin redirecciones ni nombres de archivo de origen."""
 from hashlib import sha256
 from http.client import HTTPSConnection
-from io import BytesIO
 from urllib.parse import urlsplit
 from uuid import UUID
 
-from PIL import Image, ImageOps
+from backend.services.photo_files import compress
 
 from scripts.history_rehearsal import digest, parse_date
 
@@ -38,18 +37,11 @@ def prepare_images(root, history, tabs, accounts, fetch=download):
         folder.mkdir(mode=0o700,parents=True,exist_ok=True)
         if folder.is_symlink() or folder.resolve().parent != root.resolve():
             raise ValueError("Ruta no privada")
-        path = folder / f"{label}_{digest(url)}.jpg"
+        path = folder / f"{label}_{digest(url)}.webp"
         raw = fetch(url)
         if len(raw)>LIMIT:
             raise ValueError("Imagen demasiado grande")
-        with Image.open(BytesIO(raw), formats=["JPEG","PNG","WEBP"]) as image:
-            if image.width*image.height>24000000 or getattr(image,"is_animated",False):
-                raise ValueError("Formato no admitido")
-            clean = ImageOps.exif_transpose(image).convert("RGB")
-            clean.info.clear()
-            output = BytesIO()
-            clean.save(output,"JPEG",quality=95)
-        data = output.getvalue()
+        data = compress(raw, pixels=24_000_000)
         if not path.exists():
             with path.open("xb") as out:
                 out.write(data)
@@ -61,6 +53,6 @@ def prepare_images(root, history, tabs, accounts, fetch=download):
 
 def verify_images(root, manifest):
     actual = {p.relative_to(root):sha256(p.read_bytes()).digest()
-              for p in root.glob("*/*.jpg") if not p.is_symlink()}
+              for p in root.glob("*/*.webp") if not p.is_symlink()}
     if actual!=manifest:
         raise ValueError("Restauración de imágenes incompleta")

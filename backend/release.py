@@ -12,6 +12,7 @@ from flask import g, request
 from werkzeug.local import LocalProxy
 
 from .api import create_app
+from .photo_bucket import Bucket
 from .dev_sessions import install
 from .dev_storage import Storage
 from .supabase_dev import client, DEV_HASH
@@ -55,10 +56,15 @@ def configuration(env):
     direct = host == f"db.{ref}.supabase.co"
     if not direct and not re.fullmatch(r"aws-\d+-[a-z0-9-]+\.pooler\.supabase\.com", host):
         raise ValueError("Host no permitido")
-    photos, path = (Path(env["FQ_"+key]).resolve(strict=True) for key in ("PHOTOS", "DIRECTORY"))
-    if (not photos.is_dir() or not path.is_file() or any(p.is_relative_to(ROOT) for p in (photos,path))
-            or path.is_relative_to(photos)):
-        raise ValueError("Usar ubicaciones privadas independientes fuera del repositorio")
+    path = Path(env["FQ_DIRECTORY"]).resolve(strict=True)
+    if env.get("FQ_STORAGE") == "supabase":
+        photos = Bucket(ref, env["FQ_PUBLISHABLE_KEY"], int(env.get("FQ_STORAGE_BYTES", "1000000000")))
+    elif not env.get("FQ_STORAGE"):
+        photos = Path(env["FQ_PHOTOS"]).resolve(strict=True)
+        if not photos.is_dir() or photos.is_relative_to(ROOT) or path.is_relative_to(photos):
+            raise ValueError("Usar ubicaciones privadas independientes fuera del repositorio")
+    else:
+        raise ValueError("Proveedor desconocido")
     directory = read_directory(path)
     opts = dict(host=host, port=5432, dbname="postgres", connect_timeout=8, autocommit=True,
                 user="fq_app" if direct else "fq_app."+ref, password=env["FQ_DB_PASSWORD"],
@@ -107,7 +113,8 @@ def application(origin, directory, photos, auth, connect):
 
     app = create_app(sheet_provider=sheet, build_dir=build)
     app.config.update(DEV_ORIGIN=origin, DEV_COOKIE="__Secure-fq", FQ_DIRECTORY=directory,
-                      DEMO_PHOTOS=photos)
+                      DEMO_PHOTOS=None if isinstance(photos, Bucket) else photos,
+                      PHOTO_BUCKET=photos if isinstance(photos, Bucket) else None, WEBP_PHOTOS=True)
     app.extensions["response_cache"].revision = lambda: g.account_id
 
     @app.teardown_appcontext

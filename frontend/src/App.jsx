@@ -1,4 +1,6 @@
 import { useState, lazy, Suspense } from 'react'
+import useSWR from 'swr'
+import { fetcher } from './lib/api'
 import { Icon } from './components/ui/Icon'
 import { Sidebar }   from './components/layout/Sidebar'
 import { Topbar }    from './components/layout/Topbar'
@@ -13,6 +15,13 @@ import { USERS }     from './lib/constants'
 import './styles/globals.css'
 
 const SCREENS = { inicio: Inicio, registro: Registro, vision: Vision, plan: Plan, insights: Insights, mas: Mas }
+
+function StorageNotice({user}) {
+  const {data} = useSWR('/api/storage-status?user='+user, fetcher, {refreshInterval: 300000})
+  return data?.warning ? <p role="alert" className="storage-notice">
+    Queda un 10 % o menos del espacio para archivos. Revisa el uso de Storage en Supabase.
+  </p> : null
+}
 
 export default function App({ account, onLogout, onSwitch, screens, initialScreen } = {}) {
   const [screen, setScreen] = useState(initialScreen || 'inicio')
@@ -58,6 +67,7 @@ export default function App({ account, onLogout, onSwitch, screens, initialScree
       <main className="main-content">
         <Topbar lab={!!screens} onLogout={onLogout} screen={screen} user={user} onUser={chooseUser} />
         <div key={screen} className={screens ? "main-body lab-route" : "main-body"}>
+          {import.meta.env.MODE === 'fitquest' && account && <StorageNotice user={user}/>}
           <Suspense fallback={<div className="route-placeholder" role="status" aria-label="Cargando"/>}>
             {screen === 'mas'
               ? <Mas key={masTab} user={user} onScreen={navigate} defaultTab={masTab} Goals={screens?.goals} previewExamples={screens?.previewExamples} />

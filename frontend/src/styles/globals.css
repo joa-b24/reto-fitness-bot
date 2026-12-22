@@ -140,3 +140,13 @@ input, select, textarea { font-family: inherit; }
 .sidebar-toggle:hover,.sidebar-toggle:focus-visible { color:var(--accent); border-color:currentColor; }
 .app-shell[data-collapsed=true] .sidebar-toggle { left:0; border-radius:0 10px 10px 0; width:25px; }
 @media(max-width:880px) { .sidebar-toggle { display:none; } }
+
+.storage-notice {
+  margin: 0 0 1rem;
+  padding: .75rem 1rem;
+  border-left: 4px solid #a75b0a;
+  border-radius: 6px;
+  background: #fff2ce;
+  color: #583406;
+  font-weight: 600;
+}
