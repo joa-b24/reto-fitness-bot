@@ -75,6 +75,12 @@ def check(port, password, live, tmp, run):
                            (uid,*identities[uid]))
             with db.transaction():
                 db.execute((Path(__file__).resolve().parents[1]/"release/006_calendar.sql").read_text(encoding="utf8"))
+            seeded_dump = tmp/"seeded.dump"
+            run("pg_dump", *args, "-Fc", "-f", seeded_dump, "postgres")
+            from scripts.release_install import build_candidate
+            with db.transaction(force_rollback=True):
+                build_candidate(db, history, tabs, accounts)
+                build_candidate(db, history, tabs, accounts)
             facts, issues, counts, created = migrate(db, history, tabs, accounts)
             from scripts.release_audit import audit
             audit(db,tabs,accounts,facts,history)
@@ -110,17 +116,29 @@ def check(port, password, live, tmp, run):
                 verify_images(tmp/"restore_images",manifest)
                 print("Imágenes verificadas y restauradas",len(manifest))
             from scripts.release_cutover import transfer
-            run("createdb", *args, "cutover_test")
-            run("pg_restore", *args, "-e", "-1", "-d", "cutover_test", baseline)
-            with psycopg.connect(host="127.0.0.1",port=port,user="fixture",password=password,
-                                 dbname="cutover_test",autocommit=True) as target:
-                target.execute("SET fitquest.rehearsal='on'")
-                assert transfer(db,target,simulate=True)
-                assert not target.execute("SELECT FROM fitquest.profiles").fetchall()
-                assert transfer(db,target,simulate=False)
-                assert not transfer(db,target,simulate=False)
-                assert check_totals(target,history,accounts,facts)
-                print("Corte aislado, rollback y repetición verificados")
+            for seeded, archive in ((False,baseline),(True,seeded_dump)):
+                target_name = "seeded_test" if seeded else "cutover_test"
+                run("createdb", *args, target_name)
+                run("pg_restore", *args, "-e", "-1", "-d", target_name, archive)
+                with psycopg.connect(host="127.0.0.1",port=port,user="fixture",password=password,
+                                     dbname=target_name,autocommit=True) as target:
+                    target.execute("SET fitquest.rehearsal='on'")
+                    if seeded:
+                        with target.transaction(force_rollback=True):
+                            target.execute("UPDATE fitquest.meal_slots SET label='conflicto'")
+                            try:
+                                transfer(db,target,simulate=True)
+                            except ValueError as exc:
+                                assert str(exc)=="Contenido de destino distinto"
+                            else:
+                                raise AssertionError("Se aceptó un calendario modificado")
+                    assert transfer(db,target,simulate=True)
+                    assert target.execute("SELECT count(*) FROM fitquest.profiles").fetchone()[0] == (len(accounts) if seeded else 0)
+                    assert not target.execute("SELECT FROM fitquest.daily_logs").fetchall()
+                    assert transfer(db,target,simulate=False)
+                    assert not transfer(db,target,simulate=False)
+                    assert check_totals(target,history,accounts,facts)
+                    print("Corte aislado, rollback y repetición verificados", "con calendario" if seeded else "sin perfiles")
             dump = tmp / "release.dump"
             run("pg_dump", *args, "-Fc", "-f", dump, "postgres")
             run("createdb", *args, "restore_test")

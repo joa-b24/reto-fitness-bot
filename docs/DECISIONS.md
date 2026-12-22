@@ -189,3 +189,7 @@ Al cambiar una decisión, añadir una entrada fechada con motivo, alternativas y
 2026-12-22 · D-78 · FQ-11-01. Separar la creación de cuentas no confirmadas del envío manual de invitaciones D-77 para disponer de UUID antes del despliegue.
 
 2026-12-22 · D-79 · FQ-11-01. La usuaria autoriza mantener una tercera cuenta únicamente en Sheets. Seleccionar las dos cuentas confirmadas por correspondencia explícita, sin inferir el rol por orden ni reasignar datos. Para D-76 aplicar los inicios de temporada de 006, incluidos los del archivo, y las cinco franjas iniciales editables. No repetir el calendario en el corte.
+
+## D-80 · 2026-12-22 · Transición de 1.0 a 2.0
+
+La administradora autoriza mantener 1.0 operativa y suspender únicamente nuevas publicaciones de retos y bingos. Autoriza 11D una vez cerradas las publicaciones, congelado el origen y verificada la recuperación. Autoriza 11E solo para la web después de conciliación y validación privada. Revisar Render y UptimeRobot. Quedan fuera Discord 2.0 y envíos reales.

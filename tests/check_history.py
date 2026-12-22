@@ -1,12 +1,12 @@
 """Ensayo T-06 en dos bases nuevas de un clúster local sin salidas de datos individuales."""
-from collections import Counter, defaultdict
+from collections import Counter
 from dataclasses import replace
-from decimal import Decimal
+from scripts.release_audit import check_totals
 import psycopg
 
 from check_storage import fixture_id
 from scripts.configure_dev import configure
-from scripts.history_rehearsal import compare, load, prepare, number
+from scripts.history_rehearsal import compare, load, prepare
 from scripts.sheets_sample import source
 
 
@@ -26,26 +26,6 @@ def fixture():
         "LogrosUsuario": [["b", "L1", "2026-01-02"]],
         "LeaderboardTotal": [["a", -1], ["b", 7]],
     }
-
-
-def check_totals(db, tables, accounts, facts):
-    source_totals = defaultdict(Decimal)
-    for who, _, _, _, _, score in tables["Datos"]:
-        source_totals[accounts[who]] += number(score) if score != "" else 0
-    ranking = {accounts[row[0]]: number(row[1]) for row in tables["LeaderboardTotal"]}
-    if len(ranking) != len(tables["LeaderboardTotal"]) or source_totals != ranking:
-        raise ValueError("El ranking y el diario de origen no coinciden")
-    actual = dict(db.execute("""SELECT d.profile_id,coalesce(sum(e.points),0)
-          FROM fitquest.daily_logs d LEFT JOIN fitquest.point_events e
-          ON e.profile_id=d.profile_id AND e.day=d.day GROUP BY d.profile_id"""))
-    matches = sum(actual.get(key) == value for key,value in ranking.items())
-    order_changed = any((actual.get(a,0) > actual.get(b,0)) != (ranking[a] > ranking[b])
-                        for a in ranking for b in ranking)
-    for f in facts:
-        ranking[f.owner] -= sum(points or 0 for _, _, points in f.previous)
-    print("Coincidencias con 1.0", matches, "de", len(ranking), "· cambio de orden", order_changed,
-          "· diferencias sin justificar", sum(actual.get(key) != value for key,value in ranking.items()))
-    return actual == ranking
 
 
 def rehearse(port, password, tmp, run, live):

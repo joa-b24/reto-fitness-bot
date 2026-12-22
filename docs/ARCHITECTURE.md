@@ -228,3 +228,7 @@ En producción backend/photo_bucket.py accede a la [API de objetos privados](htt
 ### 11C · Recuperación por enlace
 
 scripts/auth_link.py se ejecuta únicamente desde el equipo privado de administración. El enlace lleva la prueba de un solo uso en el fragmento que se elimina al cargar el cliente. La única entrega al servidor es por POST del formulario al mismo origen. Con la clave publicable se verifica la prueba en Auth, se contrasta la identidad confirmada con el directorio y el perfil activo y se actualiza la contraseña de esa sesión. No se inicia una sesión de FitQuest. Sin credencial administrativa en la aplicación desplegada. [Procedimiento](PRODUCTION.md).
+
+### FQ-11-02 · Corte sobre perfiles existentes
+
+El asistente restaura la copia en PostgreSQL temporal, compara identidades, calendario y comidas, y permite incorporar ajustes históricos. La transferencia bloquea las tablas de aplicación y comprueba su contenido. Storage se verifica por huella fuera de la transacción. Ver [operación y recuperación](PRODUCTION.md).

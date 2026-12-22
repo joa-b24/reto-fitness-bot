@@ -108,11 +108,19 @@ def verify(root):
     return manifest
 
 
-def restore(root, destination):
+def restore(root, destination, *, on_restored=None):
     """Comprueba la recuperación en un clúster nuevo y efímero en loopback."""
     manifest = verify(root)
     destination.mkdir(mode=0o700)
     env = environment()
+    for path in root.iterdir():
+        if path.is_dir():
+            if str(UUID(path.name)) != path.name:
+                raise ValueError("Ruta inválida")
+            shutil.copytree(path,destination/path.name)
+    if any(sha(destination/name) != value for name,value in manifest["files"].items()
+           if name != "app.dump"):
+        raise ValueError("Imágenes sin restaurar")
     with tempfile.TemporaryDirectory(dir=destination) as tmp:
         tmp = Path(tmp)
         data = tmp/"db"
@@ -151,20 +159,15 @@ def restore(root, destination):
                     raise ValueError("Privilegios inesperados en el ensayo")
                 if counts(db) != manifest["tables"]:
                     raise ValueError("Diferencias de tablas")
+                if on_restored is not None:
+                    db.execute("SET fitquest.rehearsal='on'")
+                    on_restored(db)
         finally:
             if (data/"postmaster.pid").exists():
                 command(env,*ctl,"-m","fast","stop")
-    for path in root.iterdir():
-        if path.is_dir():
-            if str(UUID(path.name)) != path.name:
-                raise ValueError("Ruta inválida")
-            shutil.copytree(path,destination/path.name)
-    if any(sha(destination/name) != value for name,value in manifest["files"].items()
-           if name != "app.dump"):
-        raise ValueError("Imágenes sin restaurar")
 
 
-def remote(root):
+def installation_connection():
     if not sys.stdin.isatty():
         raise ValueError("Usa una terminal privada interactiva")
     ref = os.environ["FQ_REF"]
@@ -179,7 +182,12 @@ def remote(root):
                   password=getpass("Contraseña de instalación del proyecto verificado: "))
     env.update({"PG"+key.upper():value for key,value in params.items()})
     env["PGDATABASE"] = env.pop("PGDBNAME")
-    with psycopg.connect(**params,connect_timeout=10,autocommit=True) as db:
+    return psycopg.connect(**params,connect_timeout=10,autocommit=True),env,ref
+
+
+def remote(root):
+    connection,env,ref = installation_connection()
+    with connection as db:
         db.execute("SET default_transaction_read_only=on")
         key = getpass("Clave secreta de Storage solo para esta copia: ") if inventory(db) else ""
         capture(root, db, env, Bucket(ref,key))

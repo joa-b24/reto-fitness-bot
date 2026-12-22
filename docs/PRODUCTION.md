@@ -1,6 +1,6 @@
 # Transición de FitQuest a producción
 
-**22 de diciembre de 2026 · Autorizadas 11A, 11B, infraestructura 11C y preparación local de 11D y 11E.** La versión vigente continúa en Sheets. El ensayo de hábitos se ejecuta en una base temporal. Nunca dirigir scripts de demo, semillas, roles de desarrollo, usuarios ficticios ni la copia temporal a producción.
+**22 de diciembre de 2026 · Autorizadas 11A, 11B, infraestructura 11C y ejecución condicionada de 11D y 11E según D-80.** La versión vigente continúa en Sheets. El ensayo de hábitos se ejecuta en una base temporal. Nunca dirigir scripts de demo, semillas, roles de desarrollo, usuarios ficticios ni la copia temporal a producción.
 
 ## Qué puedes ejecutar hoy
 
@@ -240,13 +240,21 @@ Mantener 1.0 hasta el corte. [Render Free](https://render.com/docs/free) descart
 - UptimeRobot. Comparar la URL del monitor con el origen definitivo y /healthz, revisar método GET, respuesta 200, intervalo y alertas. Probar recuperación. La ruta comprueba el acceso web a PostgreSQL. Verificar aparte la conexión y los horarios de Discord solo tras su autorización.
 - Entregar a la administradora una lista por servicio con ajustes necesarios, cambios aplicados y comprobaciones pendientes, incluso si se conserva la URL.
 
+## Pausa previa y ensayo de 11D
+
+En Render comprobar que el servicio del bot usa main y corresponde a la versión de origen de la pausa. Si difiere, revisar el cambio antes de desplegar. Seleccionar `fitquest/pausa-retos-1` en Settings → Branch. Mantener variables y comandos. Verificar que f463953 figure Live, que la web funcione y que se sigan validando retos abiertos. No cambiar todavía UptimeRobot ni seleccionar `fitquest/etapas-11a-11b`, que contiene 2.0.
+
+Con la configuración privada del respaldo, FQ_DIRECTORY y su archivo .excluded, ejecutar en terminal privada `python -B -m scripts.release_install RUTA_NUEVA` sobre un volumen cifrado fuera del repositorio. Sin --apply solo lee los servicios y conserva copia, selección e imágenes privadas. Revisar el ensayo antes del corte.
+
+Solo tras cumplir los pasos 1–4 siguientes y confirmar cero vigentes, repetir con otra carpeta nueva y --apply. Mantener cerradas las escrituras. El asistente compara Sheets con la selección inicial, simula la transferencia, verifica fotos y concilia la transacción. Storage queda fuera de la transacción SQL. Si falla, revisar el inventario sin borrar ni sobrescribir objetos. Si falla después del commit, verificar el destino y restaurar la copia final en aislamiento antes de abrir la web.
+
 ## Ventana de corte reservada a la administradora
 
 1. Confirmar el proyecto de producción en Connect, verificar el identificador por un segundo medio y usar exclusivamente su conexión TLS verificada. Separar las credenciales de instalación y ejecución. Comprobar Auth, extensión btree_gist en extensions, versión y estado previo del esquema. Si ya hay datos, detener la instalación inicial y preparar una actualización incremental.
 2. Pausar escrituras de web, bot y tareas. Registrar la hora y conservar una exportación privada de todas las hojas, referencias de archivos y copia recuperable del destino. Comprobar la restauración antes de continuar.
 3. Comprobar qué migraciones están instaladas y aplicar solo las pendientes ya ensayadas en transacción. Usar nombres con esquema como fitquest.profiles fuera del lote. Verificar los UUID y reconciliar los perfiles y calendarios ya existentes sin duplicar altas. Verificar acceso denegado a identidades anónimas, inactivas y cruzadas.
 4. Simular con la exportación congelada. Importar por lotes trazables en orden de dependencia, repetir y exigir cero nuevas filas. Conciliar por perfil, fecha, origen y temporada los hábitos, mediciones, planes, sesiones, movimientos, resultados, logros, rachas, premios, castigos, fotos y referencias. Comparar los seis bimestres y su suma anual. Documentar exclusiones aprobadas.
-5. Probar lectura, escritura y corrección desde la versión de producción con el rol limitado. Cambiar una sola vez web y bot al mismo destino. Habilitar una única instancia de tareas al final. Revisar errores, totales y envíos duplicados. Conservar Sheets congelado durante la revisión.
+5. Probar lectura, escritura y corrección desde la versión de producción con el rol limitado. Activar únicamente la web tras validación privada. Mantener apagados el bot y las tareas. Revisar errores, totales y envíos duplicados. Conservar Sheets congelado durante la revisión.
 
 ## Orden de arranque en el corte
 

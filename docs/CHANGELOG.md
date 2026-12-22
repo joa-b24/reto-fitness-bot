@@ -134,3 +134,7 @@ El [README raíz](../README.md) describe el sistema existente. Su versión de re
 2026-12-12 · Ampliación de calendario, diario, deporte, nutrición, metas y vistas de ensayo en fitquest-dev con arranque opcional. Importación parcial desde Sheets a base temporal y prueba de restauración. Vinculación y edición de Discord simuladas. Sin corte de producción.
 
 2026-12-13 · Sliders y resumen de 1.0, edición directa, controles uniformes y fuentes locales. 75 Hard con historial de prueba. Fotos locales aisladas por sesión y cuenta. Ampliación del ensayo de importación y del simulador de avisos. Retirados el log heredado, cuatro recursos de plantilla sin referencias y código sin uso. Sin despliegue.
+
+## 2026-12-22 · Preparación de 11D
+
+El cargador admite el calendario y los perfiles instalados. Se añade un ensayo sobre copia restaurada y control de publicaciones vigentes. Pausa de nuevas publicaciones preparada por separado para 1.0, pendiente de despliegue.
