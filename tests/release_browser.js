@@ -18,6 +18,21 @@ async function smoke() {
     }
     throw Error(name)
   }
+  if (!sessionStorage.getItem('tested-recovery')) {
+    await wait('recuperacion',()=>document.querySelector('[name=confirmation]'))
+    if (location.hash || document.querySelector('[name=account]')) throw Error('Revisar enlace')
+    const value = crypto.randomUUID()
+    document.querySelector('[name=password]').value = value
+    document.querySelector('[name=confirmation]').value = value+'x'
+    button('Guardar contraseña').click()
+    await wait('diferentes',()=>body.innerText.includes('no coinciden'))
+    document.querySelector('[name=confirmation]').value = value
+    button('Guardar contraseña').click()
+    await wait('guardada',()=>body.innerText.includes('Contraseña guardada'))
+    sessionStorage.setItem('tested-recovery','yes')
+    document.querySelector('.dev-login a').click()
+    return
+  }
   if (!resuming) {
     await wait('login',()=>document.querySelector('[name=account]'))
     document.querySelector('[name=account]').value='alias1'

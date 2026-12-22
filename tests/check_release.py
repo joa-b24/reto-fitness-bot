@@ -155,6 +155,12 @@ def web(db, port, ids):
     code = token_hex(8) if "--preview" in sys.argv else "fixture"
 
     def auth(path, token=None, body=None):
+        if path == "verify":
+            assert body == dict(type="recovery",token_hash="a"*56)
+            body = {"email":directory["alias1"]["email"]}
+        if path == "user" and body is not None:
+            assert token == "alias1" and len(body["password"]) >= 12
+            return {}
         if path == "token?grant_type=password" and body["password"] != code:
             from backend.supabase_dev import CheckError
             raise CheckError("Acceso inválido",401)
@@ -296,7 +302,7 @@ def browser(app, tmp):
         result = subprocess.run([chrome,"--headless","--no-first-run","--disable-background-networking",
             "--disable-sync","--disable-extensions","--disable-gpu","--window-size=1366,860",
             "--user-data-dir="+str(tmp/"browser"),"--virtual-time-budget=52000","--dump-dom",
-            app.config["DEV_ORIGIN"]],capture_output=True,timeout=75,check=True)
+            app.config["DEV_ORIGIN"]+"/#fq=recovery&token_hash="+"a"*56],capture_output=True,timeout=75,check=True)
         assert not failures, failures
         stage = result.stdout.split(b'data-step="')[-1].split(b'"')[0][:25]
         assert b'RELEASE_PASS' in result.stdout, stage

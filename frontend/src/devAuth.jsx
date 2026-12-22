@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import App from './App'
+import { PasswordLink } from './PasswordLink'
 import './devAuth.css'
 import { Diary, Competition, Planner, Agenda } from './features/lab/Laboratory'
 import {Profile} from './features/profile/Profile'
@@ -227,10 +228,27 @@ export default function Gate() {
         </label>
         {error && <p role="alert">{error}</p>}
         <button disabled={busy}>{busy ? 'Verificando…' : 'Entrar'}</button>
+        {production && <details>
+          <summary>¿Olvidaste tu contraseña?</summary>
+          <p>Pide un enlace privado a la administradora de FitQuest. Ábrelo para elegir una contraseña nueva. No compartas el enlace ni tu contraseña.</p>
+        </details>}
       </form>
     </main>
   )
 }
 
 window.addEventListener('fitquest:expired', expire)
-createRoot(document.getElementById('root')).render(<Gate />)
+function readPasswordLink() {
+  if (!location.hash.startsWith('#fq=')) return null
+  const params = new URLSearchParams(location.hash.slice(1))
+  history.replaceState(null, '', '/')
+  const type = params.get('fq')
+  const proof = params.get('token_hash') || ''
+  if (!['recovery', 'invite'].includes(type) || !/^[a-zA-Z0-9_-]{32,256}$/.test(proof)) {
+    return {invalid:true}
+  }
+  return {type, token_hash:proof}
+}
+
+const link = production && readPasswordLink()
+createRoot(document.getElementById('root')).render(link ? <PasswordLink link={link}/> : <Gate />)

@@ -32,7 +32,8 @@ def client(host, key):
         # HTTPSConnection valida el certificado y no sigue redirecciones.
         conn = HTTPSConnection(host, timeout=15)
         try:
-            conn.request("GET" if path == "user" else "POST", "/auth/v1/" + path,
+            method = ("PUT" if body is not None else "GET") if path == "user" else "POST"
+            conn.request(method, "/auth/v1/" + path,
                          None if body is None else json.dumps(body), headers)
             response = conn.getresponse()
             if not 200 <= response.status < 300:

@@ -1,5 +1,6 @@
 """Sesiones de servidor para un proceso. Serializar peticiones de la misma sesión."""
 from dataclasses import dataclass, field
+import re
 from secrets import token_urlsafe
 from time import monotonic
 from uuid import UUID
@@ -107,7 +108,7 @@ def install(app, call, profile_check=None, admin_check=None):
             if request.path == "/" or request.path.startswith("/assets/"):
                 return
             abort(404)
-        if request.endpoint in ("login", "healthz"):
+        if request.endpoint in ("login", "healthz", "set_password"):
             return
         sid = request.cookies.get(cookie)
         session = sessions.get(sid)
@@ -221,6 +222,57 @@ def install(app, call, profile_check=None, admin_check=None):
             revoke(token)
             raise
         return session, ttl
+
+    if directory and profile_check:
+        @app.post("/api/auth/password")
+        def set_password():
+            request.max_content_length = 4096
+            data = request.get_json(silent=True)
+            if not isinstance(data, dict):
+                abort(400)
+            kind, proof, password = (data.get(k) for k in ("type", "token_hash", "password"))
+            if (kind not in ("invite", "recovery") or not isinstance(proof, str)
+                    or not re.fullmatch(r"[a-zA-Z0-9_-]{32,256}", proof)):
+                abort(400)
+            if (not isinstance(password, str) or len(password) < 12 or not password.strip()
+                    or re.search(r"[\x00\ud800-\udfff]", password) or len(password.encode()) > 72):
+                return {"error": "password"}, 400
+            # La verificación consume el enlace. No crear sesión de FitQuest.
+            result = call("verify", body={"type": kind, "token_hash": proof})
+            token = result.get("access_token")
+            if not isinstance(token, str) or not token:
+                abort(403)
+            try:
+                user = result.get("user")
+                if not isinstance(user, dict):
+                    abort(403)
+                name = next((alias for alias, row in directory.items()
+                             if row["uid"] == user.get("id")), None)
+                if not name:
+                    abort(403)
+                uid = UUID(directory[name]["uid"])
+                identity = Session(name, uid, token, "", 0, 0, email=directory[name]["email"])
+                validate(user, identity)
+                if not profile_check(uid, name):
+                    abort(403)
+                try:
+                    call("user", token, body={"password": password})
+                except CheckError as error:
+                    if error.status in (400, 422):
+                        revoke(token)
+                        return {"error": "rejected"}, 422
+                    raise
+            except Exception:
+                revoke(token)
+                raise
+            for sid, root in list(sessions.items()):
+                if root.uid == uid or any(item.uid == uid for item in list(root.linked.values())):
+                    sessions.pop(sid, None)
+            try:
+                call("logout?scope=global", token)
+                return {"ok": True, "remote": True}
+            except CheckError:
+                return {"ok": True, "remote": False}
 
     @app.post("/api/auth/switch")
     def switch_account():
