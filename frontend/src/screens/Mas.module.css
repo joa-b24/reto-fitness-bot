@@ -467,3 +467,7 @@
 .board button:enabled:hover { border-color:var(--accent); }
 .board button[aria-pressed=true], .claimBoard button[type=submit]:enabled { background:var(--accent); color:#fff; }
 .claimBoard button[type=submit] { display:block; margin:8px 0; background:var(--surface-2); color:inherit; border:1px solid var(--border); border-radius:10px; padding:8px 14px; font:inherit; }
+.page .tabs { display:flex; flex-wrap:wrap; gap:4px; padding:5px; border-radius:18px; background:var(--surface); border:1px solid var(--border); }
+.page .tabs button { flex:1 0 auto; justify-content:center; padding:12px; border:none; border-radius:13px; background:none; }
+.page .tabs button[aria-pressed=true] { background:var(--surface-3); color:var(--accent); }
+@media(max-width:560px) { .page .tabs button { flex:1 1 29%; padding:10px 4px; } }

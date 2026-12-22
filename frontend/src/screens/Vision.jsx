@@ -34,7 +34,7 @@ function VisionTile({ tile, idx }) {
         style={{ background: tile.url ? undefined : gradient }}
       >
         {tile.url
-          ? <img src={tile.url} alt={tile.titulo || ''} className={styles.tileImg} />
+          ? <img decoding="async" loading={idx<4?"eager":"lazy"} onLoad={e=>e.currentTarget.dataset.loaded="true"} src={tile.url} alt={tile.titulo || ''} className={styles.tileImg} />
           : (
             <div className={styles.tilePlaceholder}>
               <Icon name="image" size={28} color="var(--text-3)" />
@@ -86,7 +86,7 @@ export function Vision({ user, lab }) {
   const [adding, setAdding] = useState(false)
   const [form, setForm]     = useState(initial)
   const [saving, setSaving] = useState(false)
-  const { data, isLoading, mutate } = useSWR(
+  const { data, isLoading, mutate, error } = useSWR(
     `/api/vision?user=${encodeURIComponent(user)}`,
     fetcher,
     { revalidateOnFocus: false }
@@ -227,8 +227,8 @@ export function Vision({ user, lab }) {
       )}
 
       {/* Masonry grid */}
-      {isLoading ? (
-        <div className={styles.empty}>Cargando…</div>
+      {error ? <button className={styles.saveBtn} onClick={()=>mutate()}>Reintentar carga del tablero</button> : isLoading ? (
+        <div className={styles.ghosts} role="status" aria-label="Cargando tablero"><i/><i/><i/><i/></div>
       ) : tiles.length === 0 ? (
         <div className={styles.empty}>
           <Icon name="eye" size={32} color="var(--text-3)" />

@@ -232,3 +232,7 @@ scripts/auth_link.py se ejecuta únicamente desde el equipo privado de administr
 ### FQ-11-02 · Corte sobre perfiles existentes
 
 El asistente restaura la copia en PostgreSQL temporal, compara identidades, calendario y comidas, y permite incorporar ajustes históricos. La transferencia bloquea las tablas de aplicación y comprueba su contenido. Storage se verifica por huella fuera de la transacción. Ver [operación y recuperación](PRODUCTION.md).
+
+## Servicio publicado tras D-87
+
+Waitress usa cuatro hilos y un grupo de una a cuatro conexiones. Cada petición devuelve su conexión al cerrar la transacción. La validación y renovación se serializan por cookie. El diario compacto separa el histórico de salud. Las preferencias personales y de publicaciones usan 008. El reinicio 009 es una operación puntual sobre el destino migrado.

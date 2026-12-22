@@ -88,7 +88,7 @@ class Rows:
         return self.rows
 
 
-def application(origin, directory, photos, auth, connect):
+def application(origin, directory, photos, auth, connect, *, release_connection=None):
     validate_directory(directory)
     build = ROOT/"static"/"release"
     if 'data-lab="production"' not in (build/"index.html").read_text(encoding="utf8"):
@@ -103,7 +103,7 @@ def application(origin, directory, photos, auth, connect):
         if key in ("Datos", "Metas", "Leaderboard", "LeaderboardTotal"):
             return storage.sheet(key)
         if key == "Fotos":
-            return Rows([{"Usuario":g.account, "Fecha":r["fecha"], "Tipo":"progreso"}
+            return Rows([{"Usuario":g.account, "Fecha":r["fecha"][:10], "Tipo":"progreso"}
                          for r in app.view_functions["planning.api_fotos_get"]()])
         if key == "Checkpoints":
             return Rows([dict(details, Fecha=day.isoformat(), Título=title)
@@ -121,7 +121,10 @@ def application(origin, directory, photos, auth, connect):
     def disconnect(_):
         db = g.pop("db", None)
         if db is not None:
-            db.close()
+            if release_connection:
+                release_connection(db)
+            else:
+                db.close()
 
     with app.app_context():
         storage = Storage(LocalProxy(connection), extended=True, release=True)
@@ -163,5 +166,11 @@ def application(origin, directory, photos, auth, connect):
         return response
 
     install(app, auth, storage.active, storage.is_admin)
+    @app.before_request
+    def allow_parallel_reads():
+        # La identidad y el alcance ya se fijaron en g. Las escrituras siguen serializadas.
+        if request.method == "GET" and g.get("account") and not request.path.startswith("/api/auth/"):
+            unlock(None)
+
     storage.install(app)
     return app

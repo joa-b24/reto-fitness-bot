@@ -16,6 +16,8 @@ from backend.services.training import change, schedule
 def install(app):
     from . import dev_photos
     dev_photos.install(app)
+    from . import preferences
+    preferences.install(app)
     @app.errorhandler(InvalidRecord)
     def invalid(_):
         return {"error": "Revisa la fecha y los valores"}, 400
@@ -91,6 +93,7 @@ def install(app):
         today = request.environ["fq.today"]
         post = request.method == "POST"
         data = request.get_json() if post else request.args
+        records.timeline=bool(app.config.get("FQ_DIRECTORY"))
         if request.path == "/api/profile":
             if post:
                 profile.configure(records,data)
@@ -122,7 +125,18 @@ def install(app):
     def competition():
         records = request.environ["fq.records"]
         checkpoints = records.db.execute("SELECT due_on::text,title FROM fitquest.checkpoints ORDER BY due_on")
-        return {"windows": standings(records.db), "reviews": reviews(records.db), "checkpoints":[dict(day=d,title=t) for d,t in checkpoints]}
+        items=[dict(day=d,title=t) for d,t in checkpoints]
+        result={"windows":standings(records.db),"reviews":reviews(records.db),"checkpoints":items}
+        if app.config.get("FQ_DIRECTORY"):
+            timeline=preferences.timeline(records)
+            current=next((p for p in timeline["plans"] if p["id"]==timeline["active"]),None)
+            if current:
+                result["timeline"]=current
+                phases=records.db.execute("""SELECT starts_on::text,title FROM fitquest.training_phases
+                    WHERE profile_id=%s AND plan_id=%s AND NOT archived ORDER BY starts_on""",(records.uid,current["id"]))
+                result["checkpoints"]=sorted([x for x in items if current["start"] and current["start"]<=x["day"]<=current["end"]]
+                    +[dict(day=d,title=t,phase=True) for d,t in phases],key=lambda x:x["day"])
+        return result
 
     @app.post("/api/claim")
     def complete_challenge():
@@ -146,7 +160,8 @@ def install(app):
             abort(400)
         if request.path == "/api/diary":
             return diary_details.journal(records, today, data.get("day"),
-                                         None if request.method == "GET" else data)
+                                         None if request.method == "GET" else data,compact=request.args.get("compact")=="1")
+        records.timeline=bool(app.config.get("FQ_DIRECTORY"))
         day = parse_day(data.get("day"))
         if request.method == "GET":
             return schedule(records, day, weekly=data.get("week")=="1")

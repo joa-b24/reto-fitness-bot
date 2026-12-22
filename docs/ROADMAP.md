@@ -95,3 +95,7 @@ Autorizadas 11A y 11B según D-64 e infraestructura 11C según D-72. [Procedimie
 | FQ-11-01 · 11C | Administradora, proyecto, Auth y alojamiento | En curso. Destino comprobado y [ensayo de Storage y copias](TESTING.md#media-11c) superado en local. [Copia inicial restaurada localmente](TESTING.md#roles-11c). [Esquema y roles sin LOGIN verificados](TESTING.md#instalacion-11c). [007 instalado](TESTING.md#storage-007). [Recuperación local probada](TESTING.md#recuperacion-11c). [Perfiles y 006 instalados](TESTING.md#perfiles-006). Pendientes alojamiento, activaciones y prueba por cuenta |
 | FQ-11-02 · 11D | Corte condicionado por D-80 tras aceptación 11A–C | Corte completado. Restauración confirmada y conteos verificados (T-28). Pendiente aceptación funcional en 11E |
 | FQ-11-02 · 11E | Web y Discord tras 11D y validación privada (D-86) | Cliente y sondeo WSGI locales probados. Pendientes alojamiento, HTTPS y única fuente de escritura |
+
+## FQ-11-03 · Ajustes tras el corte
+
+Sesión, tiempos de Registro, configuración personal, administración, fotos y nuevo ciclo de logros. D-87 y T-32. Pendiente aceptación en el servicio publicado.

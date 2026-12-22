@@ -25,13 +25,13 @@ REMINDERS = ("¿Ya registraste tu día?", "Guarda tus hábitos antes de cerrar e
     "Recuerda completar tu registro diario.", "Revisa los pendientes de hoy en Registro.")
 
 
-def due(local):
-    return [name for name,weekday,hour,minute in JOBS if (weekday is None or weekday==local.weekday())
+def due(local,jobs=JOBS):
+    return [name for name,weekday,hour,minute in jobs if (weekday is None or weekday==local.weekday())
             and (hour,minute)==(local.hour,local.minute)]
 
 
-def pending_publications(local):
-    return [name for name,weekday,hour,minute in JOBS
+def pending_publications(local,jobs=JOBS):
+    return [name for name,weekday,hour,minute in jobs
             if name in PUBLICATIONS.values() and (weekday is None or weekday==local.weekday())
             and (hour,minute)<(local.hour,local.minute)]
 
@@ -109,14 +109,14 @@ class Runtime:
             return Reply(("Resumen semanal" if name=="summary" else "Hoy")+" · "+
                          summary(rec,today,name=="summary"))
 
-    async def tick(self,instant,*,resume=False):
+    async def tick(self,instant,*,resume=False,jobs=JOBS):
         if instant.utcoffset() is None:
             raise ValueError("Se necesita zona horaria")
         local=self.registry.execute("SELECT %s AT TIME ZONE 'America/Mexico_City'",(instant,)).fetchone()[0]
         day=local.date()
         results=[]
-        missed = pending_publications(local) if resume else []
-        for name in due(local)+missed:
+        missed = pending_publications(local,jobs) if resume else []
+        for name in due(local,jobs)+missed:
             key=f"job:{day}:{name}"
             if name in ("stats","summary","auto","achievements"):
                 profiles=self.registry.execute("""SELECT p.id,c.discord_id,
@@ -191,7 +191,13 @@ def create_client(registry,db,guild_id,channels,adjustments=None,*,resolve_chann
                 if not client.is_ready() or not channels:
                     return
                 db.execute("SELECT 1")
-                jobs,notices=await service.tick(datetime.now(timezone.utc),resume=resume)
+                calendar=JOBS
+                if resolve_channels:
+                    schedule=registry.execute("""SELECT kind,weekday,at_time FROM fitquest.publication_schedule
+                        WHERE enabled ORDER BY kind""")
+                    calendar=tuple((name,weekday,t.hour,t.minute) for name,weekday,t in schedule) + tuple(
+                        job for job in JOBS if job[0] not in PUBLICATIONS.values())
+                jobs,notices=await service.tick(datetime.now(timezone.utc),resume=resume,jobs=calendar)
                 resume=False
                 if "uncertain" in jobs or notices["uncertain"]:
                     LOG.warning("Hay entregas sin confirmar. Revisar antes de reintentar.")

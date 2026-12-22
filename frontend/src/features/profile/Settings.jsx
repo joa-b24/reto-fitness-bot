@@ -34,7 +34,8 @@ function DiscordSettings({user}) {
       send('link',field.value)
       field.value=''
     }}>
-      <label>Envía <strong>!vincular</strong> al bot y pega el código antes de cinco minutos.
+      <p>Envía <strong>!vincular</strong> al bot por privado. El código dura cinco minutos.</p>
+      <label>Código de Discord
         <input name="code" autoComplete="off" type="password" maxLength={100} required placeholder="Código de un solo uso"/>
       </label>
       <button className={s.primary} disabled={busy}>Vincular Discord</button>
@@ -56,7 +57,8 @@ export function Settings({settings,profile,user,refresh,items,onScreen}) {
     const current=draft[key]
     const on=current.includes(item.key)
     return <button type="button" key={item.key} aria-pressed={on} disabled={!on && current.length>=4}
-      onClick={()=>change(key,on?current.filter(k=>k!==item.key):[...current,item.key])}>{item.name}</button>
+      aria-label={(key==='metrics'?'Indicador ':'Destacar ')+item.name}
+      onClick={()=>change(key,on?current.filter(k=>k!==item.key):[...current,item.key])}>{on?'✓':'+'}</button>
   }
   async function save(event) {
     event.preventDefault()
@@ -86,13 +88,18 @@ export function Settings({settings,profile,user,refresh,items,onScreen}) {
         </div>
       </Card>
       <Card><CardHeader title="Personaliza el resumen" subtitle="Elige hasta cuatro indicadores y cuatro metas destacadas."/>
-        <div className={s.row}>{items.filter(i=>!i.id && !i.archived).map(i=>choose('metrics',i))}</div>
-        <h4>Metas destacadas</h4>
-        <div className={s.row}>{items.filter(i=>!i.archived && (!i.id || i.state==='active')).map(i=>choose('pins',i))}</div>
+        <div className={ui.choices}>
+          <div><strong>Indicador</strong><strong>Resumen</strong><strong>Destacar</strong></div>
+          {items.filter(i=>!i.archived && (!i.id || i.state==='active')).map(i=><div key={i.key}>
+            <span>{i.name}</span>
+            {i.id?<span/>:choose('metrics',i)}
+            {choose('pins',i)}
+          </div>)}
+        </div>
       </Card>
       <Card><CardHeader title="Privacidad y recordatorios" subtitle="Salud es privada. La visibilidad de cada meta se elige en Metas."/>
         {[['private','Ocultar Salud hasta pulsar Mostrar'],['training','Recordatorios de entrenamientos'],['meals','Recordatorios de comidas']].map(([k,title])=>
-          <label className={ui.check} key={k}><input type="checkbox" checked={draft[k]} onChange={e=>change(k,e.target.checked)}/>{title}</label>)}
+          <label className={ui.toggle} key={k}><input type="checkbox" checked={draft[k]} onChange={e=>change(k,e.target.checked)}/>{title}</label>)}
         <p className={import.meta.env.MODE === 'fitquest' ? undefined : 'lab-note'}>Los avisos requieren vincular Discord, activar los mensajes privados y tener el bot conectado.</p>
         <button type="button" onClick={()=>onScreen('mas','metas')}>Gestionar privacidad de metas</button>
       </Card>

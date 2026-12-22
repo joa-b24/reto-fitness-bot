@@ -14,7 +14,7 @@ export function useHard75(user = '') {
   const { data, error } = useSWR(
     user && (lab || fallback?.activo) ?
       HARD75_KEY_PREFIX+'?user='+encodeURIComponent(user)+'&start='+(fallback?.inicio || '') : null,
-    fetcher, {refreshInterval:60_000}
+    fetcher, {refreshInterval:60_000,dedupingInterval:30000,revalidateOnFocus:false}
   )
   const h = data?.config ?? fallback
   const active = !!h?.activo
@@ -32,5 +32,5 @@ export function useHard75(user = '') {
     [active, data, cfg]
   )
 
-  return { active, cfg, days: data?.days || {}, state, error: active && !state ? error : null }
+  return { active, cfg, config:data?.config, days: data?.days || {}, state, error: active && !state ? error : null }
 }

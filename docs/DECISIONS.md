@@ -221,3 +221,7 @@ La administradora solicita expresamente activar el bot, recordatorios y publicac
 2026-12-22 · D-86 vigente sin cambios. Continuar la publicación conjunta desde el paso 5.
 
 2026-12-22 · D-86 sigue vigente. Diagnosticar la configuración sin imprimir nombres desconocidos ni valores.
+
+## D-87 · 2026-12-22 · Preferencias y reinicio
+
+La titular eligió el plan de entrenamiento por perfil y reiniciar los logros de ambas cuentas conservando los puntos. Los hitos se asocian por fecha dentro del plan. Se conserva el límite absoluto de una hora al renovar credenciales. Los hábitos binarios distinguen sí, no y sin registro. Los cambios de calendario de Discord respetan las ejecuciones ya procesadas.

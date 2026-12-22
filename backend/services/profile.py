@@ -28,7 +28,7 @@ def configure(records,body):
 def load(records,today):
     uid=records.uid
     with records.db.cursor(row_factory=dict_row) as cur:
-        me=cur.execute("SELECT display_name,timezone FROM fitquest.profiles WHERE id=%s",(uid,)).fetchone()
+        me=cur.execute("SELECT display_name,timezone,role FROM fitquest.profiles WHERE id=%s",(uid,)).fetchone()
         days=cur.execute("""
             WITH measures AS (
                 SELECT day,habit AS code,value FROM fitquest.habit_entries WHERE profile_id=%s
@@ -68,7 +68,7 @@ def load(records,today):
             WHERE e.profile_id=%s ORDER BY e.day DESC,e.created_at DESC
         """,(uid,)).fetchall()
         phases=cur.execute("""
-            SELECT id,title,starts_on::text AS start,ends_on::text AS "end" FROM fitquest.training_phases
+            SELECT id,plan_id,title,starts_on::text AS start,ends_on::text AS "end" FROM fitquest.training_phases
             WHERE profile_id=%s AND NOT archived ORDER BY starts_on
         """,(uid,)).fetchall()
         rewards=cur.execute("""
@@ -80,6 +80,10 @@ def load(records,today):
             JOIN fitquest.profiles p ON p.id=r.profile_id JOIN fitquest.challenge_instances i ON i.id=r.instance_id
             JOIN fitquest.challenges c ON c.code=i.challenge_code WHERE r.profile_id=%s ORDER BY r.completed_at DESC
         """,(uid,)).fetchall()
+    if getattr(records,"timeline",False):
+        from .training import active_plan
+        selected=active_plan(records)
+        phases=[p for p in phases if selected and p["plan_id"]==selected[0]]
     _,meta=daily_goals.read(records)
     return dict(**me,today=today.isoformat(),days=days,workouts=workouts,events=events,
                 phases=phases,plans=plans,rewards=rewards,challenges=challenges,settings=meta.get("profile"))

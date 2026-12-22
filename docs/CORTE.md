@@ -1,5 +1,7 @@
 # FitQuest · De la pausa al estreno web
 
+**Actualización D-87.** El destino actual ya recibió 008 y 009. No repetir el corte ni el reinicio. En instalaciones nuevas aplicar también `release/008_preferences.sql` después de 007 antes de iniciar esta versión. Excluir 009, que archiva logros existentes.
+
 Orden para el proyecto ya instalado. No repetir 001–007, preparar cuentas ni crear otro servicio. Usar la misma ventana privada de PowerShell en la raíz del proyecto. No pegar contraseñas en comandos, Git, chats ni SQL Editor. El corte requiere intervención local. Consultar [PRODUCTION](PRODUCTION.md) para las comprobaciones y la reversión.
 
 ## 1. Ahora, con 1.0 todavía activa

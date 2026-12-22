@@ -13,6 +13,15 @@ from .diary import parse_day, patch_day, Conflict
 WORK_VERSION = "md5(jsonb_build_array(activity,minutes,rpe,metrics->'km',notes)::text)"
 
 
+def active_plan(records):
+    return records.db.execute("""
+        SELECT p.id FROM fitquest.training_plans p
+        LEFT JOIN fitquest.active_training a ON a.profile_id=p.profile_id AND a.plan_id=p.id
+        WHERE p.profile_id=%s ORDER BY a.plan_id NULLS LAST,p.id LIMIT 1
+    """,
+        (records.uid,)).fetchone()
+
+
 def schedule(records, day, weekly=False):
     start = day-timedelta(days=day.weekday()) if weekly else day
     end = start+timedelta(days=6) if weekly else day
@@ -25,9 +34,12 @@ def schedule(records, day, weekly=False):
         """, (records.uid,start,end)).fetchall()
         if weekly:
             phases = cur.execute("""
-                SELECT id,xmin::text AS version,title,starts_on::text AS start,ends_on::text AS "end" FROM fitquest.training_phases
+                SELECT id,plan_id,xmin::text AS version,title,starts_on::text AS start,ends_on::text AS "end" FROM fitquest.training_phases
                 WHERE profile_id=%s AND NOT archived ORDER BY starts_on
             """, (records.uid,)).fetchall()
+            if getattr(records,"timeline",False):
+                selected = active_plan(records)
+                phases = [f for f in phases if selected and f["plan_id"]==selected[0]]
             return dict(activities=activities,plans=plans,phases=phases,monday=start.isoformat())
         workouts = cur.execute(f"""
             SELECT id,planned_id,activity,minutes,rpe::float,outdoors,metrics,notes,{WORK_VERSION} AS version
@@ -59,6 +71,10 @@ def phase_for(records, day):
 def change_phase(records, action, body):
     db, uid = records.db, records.uid
     ref = identifier(body.get("id")) if action!="createPhase" else None
+    selected = active_plan(records) if getattr(records,"timeline",False) else None
+    if ref and selected and not db.execute("SELECT 1 FROM fitquest.training_phases WHERE profile_id=%s AND id=%s AND plan_id=%s",
+                                           (uid,ref,selected[0])).fetchone():
+        raise Conflict()
     if action=="removePhase":
         if not db.execute("""
             UPDATE fitquest.training_phases SET archived=true
@@ -80,7 +96,7 @@ def change_phase(records, action, body):
             """,(name,first,last,uid,ref)).rowcount:
                 raise Conflict()
         else:
-            plan = db.execute("SELECT id FROM fitquest.training_plans WHERE profile_id=%s ORDER BY id LIMIT 1",
+            plan = selected or db.execute("SELECT id FROM fitquest.training_plans WHERE profile_id=%s ORDER BY id LIMIT 1",
                               (uid,)).fetchone()
             if not plan:
                 plan = db.execute("INSERT INTO fitquest.training_plans(profile_id,name) VALUES (%s,'Entrenamiento') RETURNING id",

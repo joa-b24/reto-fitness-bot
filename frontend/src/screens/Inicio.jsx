@@ -46,7 +46,7 @@ function ChallengeTimeline({ checkpoints, pesoActual, season }) {
   const week = season ? Math.ceil(day/7) : currentWeekNumber()
   const totalDays = season ? 1 + (Date.parse(end)-Date.parse(start))/86400000 : TOTAL_WEEKS * 7
   const weeks = Math.ceil(totalDays / 7)
-  const pct       = Math.min(100, (day / totalDays) * 100)
+  const pct       = Math.max(0,Math.min(100, (day / totalDays) * 100))
 
   const nextCpIdx = checkpoints.findIndex((cp) => cp.semana > week && cp.peso_meta != null)
 
@@ -66,7 +66,7 @@ function ChallengeTimeline({ checkpoints, pesoActual, season }) {
         </div>
         <div className={styles.tlPct}>
           <span className={`${styles.tlPctNum} mono`}>{Math.round(pct)}<span className={styles.tlPctSign}>%</span></span>
-          <span className={styles.tlPctLabel}>día {day} de {totalDays}</span>
+          <span className={styles.tlPctLabel}>{day<1?'Por comenzar':day>totalDays?'Finalizado':`día ${day} de ${totalDays}`}</span>
         </div>
       </div>
 
@@ -78,7 +78,7 @@ function ChallengeTimeline({ checkpoints, pesoActual, season }) {
         {/* Current week bubble */}
         <div className={styles.tlCurrent} style={{ left: `${pct}%` }}>
           <div className={styles.tlTooltip}>
-            HOY · {day === 0 ? 'PRE' : `D${day}`}
+            {day<1?'INICIO':day>totalDays?'FIN':`HOY · D${day}`}
             <div className={styles.tlTooltipArrow} />
           </div>
         </div>
@@ -471,7 +471,7 @@ export function Inicio({ user, onScreen, competition: Competition, agenda: Agend
   const { data: points }       = usePoints(user, WEEK_START, TODAY)
   const { data: retos }        = useRetos(user)
   const { data: kpi }          = useKpi(user)
-  const { data: checkpoints }  = useCheckpoints(user)
+  const { data: checkpoints }  = useCheckpoints(import.meta.env.MODE==='fitquest'?null:user)
   const hard75                 = useHard75(user)
 
   const [dismissedAlerts, setDismissedAlerts] = useState([])

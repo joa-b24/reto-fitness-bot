@@ -3,6 +3,7 @@ import useSWR, { mutate } from 'swr'
 import { api, fetcher } from '../../lib/api'
 import { Icon } from '../../components/ui/Icon'
 import { localDay } from '../lab/drafts'
+import {TimePicker} from '../lab/TrainingPlan'
 import { ChoiceMenu } from '../lab/PeriodMenu'
 import { Card, CardHeader } from '../../components/ui/Card'
 import { categories, dayTotals, nutrients, offset, warnings, weeklyNeeds } from './planner'
@@ -173,7 +174,7 @@ function Catalog({data,save,food}) {
 
 function Shopping({data}) {
   const rows = weeklyNeeds(data)
-  if (!rows.length) return <p>Añade comidas al plan para calcular las compras.</p>
+  if (!rows.length) return <div className={styles.shoppingEmpty}><Icon name="utensils" size={24}/><div><strong>Tu lista de compras</strong><p>Elige recetas en el plan semanal para ver qué ingredientes te faltan.</p></div></div>
   return [...new Set(rows.map(x=>x.category))].map(group=><div key={group}>
     <strong>{group}</strong>
     {rows.filter(r=>r.category===group).map(r=><div className={s.item} key={r.id}>
@@ -181,6 +182,23 @@ function Shopping({data}) {
       <strong>{r.missing ? 'Comprar '+r.missing+' '+r.unit : 'Suficiente'}</strong>
     </div>)}
   </div>)
+}
+
+function Bounds({name,title,initial}){
+  const [pair,setPair]=useState(initial || ['',''])
+  const max=Math.max(name==='energy'?4500:500,...pair.map(Number))
+  function update(i,v){setPair(pair.map((x,j)=>i===j?v:x))}
+  return <div className={styles.bounds}>
+    <strong>{title}</strong>
+    <div className={styles.track} style={{'--from':100*Number(pair[0])/max+'%','--to':100*Number(pair[1])/max+'%'}}>
+      {pair.map((v,i)=><input key={i} type="range" aria-label={title+(i?' máximo':' mínimo')} min="0" max={max}
+        value={v||0} onChange={e=>update(i,e.target.value)}/>)}
+    </div>
+    <div className={s.pair}>{['Mínimo','Máximo'].map((hint,i)=><label key={hint}>{hint}
+      <input type="number" min="0" step="any" name={name} required value={pair[i]} onChange={e=>update(i,e.target.value)}/>
+    </label>)}</div>
+    {pair.every(x=>x!=='') && Number(pair[0])>=Number(pair[1]) && <small role="alert">El máximo debe superar al mínimo.</small>}
+  </div>
 }
 
 export function Targets({ data,save }) {
@@ -193,18 +211,11 @@ export function Targets({ data,save }) {
   }
   return <form className={s.stack} onSubmit={submit}>
     <div className={s.grid}>
-      {Object.entries(nutrients).map(([k,label])=><div key={k}>
-        <strong>{label}</strong>
-        {['Mínimo','Máximo'].map((hint,i)=><label key={hint}>{hint}
-          <input type="number" min="0" step="any" name={k} required defaultValue={data.targets[k]?.[i] ?? ''}/>
-        </label>)}
-      </div>)}
+      {Object.entries(nutrients).map(([k,label])=><Bounds key={k} name={k} title={label} initial={data.targets[k]}/>)}
     </div>
     <strong>Horarios de comidas</strong>
     <div className={s.grid}>
-      {data.slots.map(slot=><label key={slot.id}>{slot.label}
-        <input type="time" name={slot.id} required defaultValue={slot.time}/>
-      </label>)}
+      {data.slots.map(slot=><TimePicker key={slot.id} label={slot.label} name={slot.id} required initial={slot.time}/>)}
     </div>
     <button className={s.primary}>Guardar objetivos personales</button>
   </form>

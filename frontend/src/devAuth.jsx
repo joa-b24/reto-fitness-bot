@@ -218,9 +218,9 @@ export default function Gate() {
       <form onSubmit={login}>
         <strong>FitQuest <span>2.0</span></strong>
         <h1>Inicia sesión</h1>
-        <p>{production ? 'Accede con tu cuenta de FitQuest.' : local ? 'Usa el código temporal de la terminal. Sin conexión a Supabase.' : 'Entorno de desarrollo · Solo cuentas ficticias'}</p>
+        <p>{production ? 'Usa tu alias y contraseña.' : local ? 'Usa el código temporal de la terminal. Sin conexión a Supabase.' : 'Entorno de desarrollo · Solo cuentas ficticias'}</p>
         <label>{production ? 'Usuario' : 'Cuenta de prueba'}
-          <input required name="account" autoComplete="username" placeholder={production ? undefined : 'demo1'}
+          <input required name="account" autoComplete="username" placeholder={production ? 'Tu alias' : 'demo1'}
             pattern={production ? '[a-zA-Z0-9_]+' : '(admin|demo[123])(@fitquest[.]example)?'} />
         </label>
         <label>{local ? 'Código local' : 'Contraseña'}

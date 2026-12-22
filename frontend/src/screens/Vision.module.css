@@ -260,3 +260,15 @@
   border-radius: 4px;
   color: var(--text-2);
 }
+.ghosts { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(230px,100%),1fr)); gap:16px; }
+.ghosts i { height:240px; border-radius:20px; background:linear-gradient(120deg,var(--surface) 30%,var(--surface-2) 50%,var(--surface) 70%); background-size:220% 100%; }
+.ghosts i:nth-child(even) { height:330px; }
+.tileImg { background:var(--surface-2); }
+.tileImg:not([data-loaded]) { aspect-ratio:4/5; }
+@media(prefers-reduced-motion:no-preference) {
+ .ghosts i { animation:drift 1.6s infinite alternate; }
+ .tile { animation:appear .25s ease-out both; }
+ .tileImg[data-loaded] { animation:appear .3s ease-out; }
+}
+@keyframes drift { to {background-position:100% 0} }
+@keyframes appear { from {opacity:0; transform:translateY(4px)} }

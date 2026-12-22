@@ -106,11 +106,23 @@ def unlock(records, day):
     rows = records.get_all_records()
     if not rows:
         return []
+    reset, first = db.execute("""
+        SELECT (settings->>'achievementsFrom')::timestamptz,
+               ((settings->>'achievementsFrom')::timestamptz AT TIME ZONE timezone)::date
+        FROM fitquest.profiles WHERE id=%s""",(uid,)).fetchone()
+    if reset:
+        db.execute("SELECT set_config('fitquest.achievement_cycle','current',true)")
+        changed = db.execute("SELECT 1 FROM fitquest.daily_logs WHERE profile_id=%s AND day=%s AND updated_at>=%s",
+                             (uid,first,reset)).fetchone()
+        rows = [r for r in rows if r["Fecha"]>first.isoformat() or (changed and r["Fecha"]==first.isoformat())]
     totals = {"puntos": db.execute("SELECT coalesce(sum(points),0) FROM fitquest.point_events "
-              "WHERE profile_id=%s", (uid,)).fetchone()[0],
-              "retos": db.execute("SELECT count(*) FROM fitquest.challenge_results WHERE profile_id=%s",
-                                  (uid,)).fetchone()[0],
+              "WHERE profile_id=%s AND created_at>=coalesce(%s::timestamptz,'-infinity')", (uid,reset)).fetchone()[0],
+              "retos": db.execute("SELECT count(*) FROM fitquest.challenge_results WHERE profile_id=%s "
+                                  "AND completed_at>=coalesce(%s::timestamptz,'-infinity')",
+                                  (uid,reset)).fetchone()[0],
               "habitos": sum(r["Cumplido"] == 1 for r in rows)}
+    if reset and not rows and not totals["retos"] and not totals["puntos"]:
+        return []
     earned = []
     habit_rows = [row for row in rows if row["Hábito"].lower() not in {"challenge","achievement","adjustment"}]
     web = set(check_logros(records.account, habit_rows, [{**rule, "id": key} for key,rule,_ in catalog]))
@@ -123,7 +135,8 @@ def unlock(records, day):
         if reached and db.execute("""
             INSERT INTO fitquest.user_achievements VALUES (%s,%s,%s) ON CONFLICT DO NOTHING
         """, (uid, key, day)).rowcount:
-            if bonus:
+            if bonus and not db.execute("SELECT 1 FROM fitquest.point_events WHERE profile_id=%s "
+                                        "AND origin_type='achievement' AND origin_key=%s",(uid,key)).fetchone():
                 award(db, uid, day, "achievement", key, bonus)
             earned.append(key)
     return earned

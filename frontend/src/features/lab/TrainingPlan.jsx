@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import useSWR, { mutate } from 'swr'
+import {PlanChoice} from '../profile/Manage'
 import { Card, CardHeader } from '../../components/ui/Card'
 import { ProgressBar } from '../../components/ui/ProgressBar'
 import { Icon } from '../../components/ui/Icon'
@@ -32,17 +33,17 @@ function FormActions({close,label,disabled=false}) {
   </div>
 }
 
-function TimePicker({initial}) {
+export function TimePicker({initial,name='hour',label='Hora',required=false}) {
   const [time,setTime]=useState(initial || '')
   function type(raw) {
     const digits=raw.replace(/^([0-9]):/,'0$1:').replace(/[^0-9]/g,'').slice(0,4)
     setTime(digits.length>2?digits.slice(0,2)+':'+digits.slice(2):digits)
   }
   return <div className={t.time}>
-    <label>Hora <small>opcional · 24 h</small>
+    <label>{label} <small>{required?'24 h':'opcional · 24 h'}</small>
       <span className={t.clock}>
         <Icon name="clock" size={17}/>
-        <input aria-label="Hora del entrenamiento" name="hour" value={time} onChange={e=>type(e.target.value)}
+        <input aria-label={required?label:"Hora del entrenamiento"} required={required} name={name} value={time} onChange={e=>type(e.target.value)}
           onBlur={()=>{
             const digits=time.replace(':','')
             if (digits.length===3) type('0'+digits)
@@ -54,7 +55,7 @@ function TimePicker({initial}) {
     </label>
     <div className={t.hours}>
       {['07:00','12:00','18:00','20:00'].map(h=><button key={h} type="button" aria-pressed={time===h} onClick={()=>setTime(h)}>{h}</button>)}
-      {time && <Action label="Quitar hora" icon="x" onClick={()=>setTime('')}/>}
+      {time && !required && <Action label="Quitar hora" icon="x" onClick={()=>setTime('')}/>}
     </div>
   </div>
 }
@@ -169,7 +170,7 @@ export function TrainingPlan({user,day,setDay}) {
       const source=fields.id && (form?.item.id===fields.id ? form.item :
         [...data.phases,...data.plans].find(item=>item.id===fields.id))
       await api.post('/api/training',{user,day,...fields,expectedVersion:source?.version})
-      await mutate(k=>typeof k==='string' && (k.startsWith('/api/training?user='+user+'&') || k==='/api/agenda?user='+user))
+      await mutate(k=>typeof k==='string' && (k.startsWith('/api/training?user='+user+'&') || k==='/api/agenda?user='+user || k==='/api/competition?user='+user || k==='/api/profile?user='+user))
       go(date)
     } catch (err) {
       if (err.message.startsWith('409')) setForm(null)
@@ -190,6 +191,7 @@ export function TrainingPlan({user,day,setDay}) {
   const dateIndex=days.indexOf(day)
   const editing=(mode,item={})=>{setForm({mode,item});setMessage('')}
   return <fieldset disabled={busy || start!==data.monday} className={t.body} aria-busy={start!==data.monday}>
+    {import.meta.env.MODE==='fitquest' && <PlanChoice user={user} onSelect={date=>go(date||day)}/>}
     <div className={p.phases}>
       {phases.map((f,i)=>{
         const active=contains(f,today), done=f.end<today

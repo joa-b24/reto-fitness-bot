@@ -6,7 +6,7 @@ from threading import Thread
 from time import sleep
 
 import psycopg
-from backend.release import configuration, create
+from backend.release import application, configuration
 from backend.services.discord_runtime import create_client
 
 LOG = logging.getLogger(__name__)
@@ -71,15 +71,18 @@ def main():
     logging.basicConfig(level=logging.INFO,format="%(levelname)s %(message)s")
     logging.getLogger("discord").setLevel(logging.CRITICAL)
     check_environment(os.environ)
-    opts = configuration(os.environ)[-1]
-    app = create()
+    from psycopg_pool import ConnectionPool
+    origin,directory,photos,auth,opts = configuration(os.environ)
+    pool = ConnectionPool(kwargs=opts,min_size=1,max_size=4,max_idle=90,timeout=10,
+                          check=ConnectionPool.check_connection,open=True)
+    app = application(origin,directory,photos,auth,pool.getconn,release_connection=pool.putconn)
     token = os.environ["TOKEN"].strip()
     guild = int(os.environ["FQ_DISCORD_GUILD_ID"])
     password = os.environ["FQ_DISCORD_PASSWORD"]
     if not token or guild<=0 or not password or password==opts["password"]:
         raise SystemExit("Revisa servidor, token y credenciales independientes del bot.")
     Thread(target=bot,args=(token,guild,opts,password),daemon=True,name="discord").start()
-    serve(app,host="0.0.0.0",port=int(os.environ["PORT"]),url_scheme="https",threads=1)
+    serve(app,host="0.0.0.0",port=int(os.environ["PORT"]),url_scheme="https",threads=4)
 
 
 if __name__=="__main__":

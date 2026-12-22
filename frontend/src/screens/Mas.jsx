@@ -5,6 +5,8 @@ import { Card } from '../components/ui/Card'
 import { Icon } from '../components/ui/Icon'
 import { Chip } from '../components/ui/Chip'
 import { ProgressBar } from '../components/ui/ProgressBar'
+import {PhotoViewer} from '../components/PhotoViewer'
+import {HardOptions} from '../features/profile/Manage'
 import { Hard75Detail } from '../components/Hard75'
 import { useHard75 } from '../hooks/useHard75'
 import { currentWeekNumber } from '../lib/constants'
@@ -273,10 +275,10 @@ function FotosTab({ user, extended }) {
     <div className={styles.fotosGrid}>
       {fotos.map((f, i) => (
         <div key={i} className={styles.fotoCard}>
-          <img src={f.url} alt={f.nota || f.fecha} className={styles.fotoImg} loading="lazy" />
+          <PhotoViewer src={f.url} alt={f.nota || f.fecha.slice(0,10)} className={styles.fotoImg}/>
           <div className={styles.fotoMeta}>
             <span className={styles.fotoSem}>Sem. {f.semana}</span>
-            <span className={styles.fotoFecha}>{f.fecha}</span>
+            <span className={styles.fotoFecha}>{f.fecha.slice(0,10)}</span>
           </div>
           {f.nota && <p className={styles.fotaNota}>{f.nota}</p>}
         </div>
@@ -346,10 +348,13 @@ function MetasTab({ user }) {
 
 // ── Checkpoints tab ────────────────────────────────────────────────────────
 function CheckpointsTab({ user, examples }) {
-  const url = user ? `/api/checkpoints?user=${encodeURIComponent(user)}` : '/api/checkpoints'
+  const release=import.meta.env.MODE==='fitquest'
+  const url = release ? '/api/competition?user='+user : user ? `/api/checkpoints?user=${encodeURIComponent(user)}` : '/api/checkpoints'
   const { data, isLoading } = useSWR(url, fetcher, { revalidateOnFocus: false })
   const preview = import.meta.env.MODE !== "fitquest" && examples && Array.isArray(data) && data.length===0
-  const checkpoints = preview ? examples.checkpoints : Array.isArray(data) ? data : []
+  const start=data?.timeline?.start||data?.checkpoints?.[0]?.day
+  const checkpoints = release ? (data?.checkpoints||[]).map(cp=>({fecha:cp.day,titulo:cp.title,
+    semana:1+Math.floor((Date.parse(cp.day)-Date.parse(start))/604800000),corto:cp.phase?'Inicio de fase':'Hito',icono:'flag'})) : preview ? examples.checkpoints : Array.isArray(data) ? data : []
 
   if (isLoading) return <div className={styles.empty}>Cargando…</div>
 
@@ -371,6 +376,7 @@ function CheckpointsTab({ user, examples }) {
 
   return (
     <div className={styles.timeline}>
+      {data?.timeline && <h3>{data.timeline.name}</h3>}
       {preview && <p className="lab-note">Timeline de ejemplo · 16 semanas</p>}
       {checkpoints.map((cp, i) => {
         const done = calendar ? cp.fecha < today : cp.semana < CURRENT_WEEK
@@ -411,7 +417,8 @@ export function Mas({ user, defaultTab = 'retos', Goals, previewExamples, onScre
 
   const CONTENT = {
     retos:       <>{!Goals && hard75.active && <Hard75Detail state={hard75.state} error={hard75.error} />}<RetosTab user={user} lab={!!Goals} /></>,
-    hard75:      hard75.active ? <Hard75Detail state={hard75.state} error={hard75.error} /> : <p>75 Hard no está activo en este perfil.</p>,
+    hard75: <>{import.meta.env.MODE==='fitquest' && <HardOptions user={user} hard={hard75}/>}
+      {hard75.active ? <Hard75Detail state={hard75.state} error={hard75.error} /> : <p>75 Hard no está activo en este perfil.</p>}</>,
     logros:      <LogrosTab user={user} lab={!!Goals} examples={examples}/>,
     fotos:       <FotosTab user={user} extended={!!Goals} />,
     metas:       Goals ? <Goals user={user} onScreen={onScreen}/> : <MetasTab user={user} />,

@@ -12,6 +12,7 @@ import { Reviews } from './Reviews'
 import { PeriodMenu } from './PeriodMenu'
 import { TrainingPlan } from './TrainingPlan'
 import planStyles from '../../screens/Plan.module.css'
+import {PhotoViewer} from '../../components/PhotoViewer'
 import { Sessions } from './Sessions'
 import { useHard75 } from '../../hooks/useHard75'
 import { evalDay, countDone, HARD75_TASKS } from '../../lib/hard75'
@@ -54,13 +55,14 @@ export function Agenda({user, onScreen, Timeline}) {
   const {data:events,error} = useSWR('/api/agenda?user='+user,fetcher,{refreshInterval:60000})
   const {data} = useSWR('/api/competition?user='+user,fetcher)
   const today = localDay()
-  const season = data?.windows.find(w=>w.annual && w.start<=today && today<=w.end)
+  const season = data?.timeline ? (data.timeline.start ? {...data.timeline,label:data.timeline.name} : null) : data?.windows.find(w=>w.annual && w.start<=today && today<=w.end)
   const checkpoints = (data?.checkpoints || []).filter(cp=>season && cp.day>=season.start && cp.day<=season.end).map(cp=>{
     const days=1+(Date.parse(cp.day)-Date.parse(season.start))/86400000
     return {...cp,fecha:cp.day, corto:cp.title, semana:Math.ceil(days/7),icono:'flag',
       position:100*days/(1+(Date.parse(season.end)-Date.parse(season.start))/86400000)}
   })
   return <>
+    {!data && <div className={s.skeleton} role="status" aria-label="Cargando cronología"/>}
     {season && <Timeline season={season} checkpoints={checkpoints}/>}
     <Card>
     <div className={s.page}>
@@ -110,7 +112,7 @@ function ProgressPhoto({user, day, disabled, marked, toggle}) {
   const {data, error, mutate:refresh} = useSWR('/api/fotos?user='+user+'&tipo=progreso',fetcher)
   const [message,setMessage] = useState('')
   const [busy,setBusy] = useState(false)
-  const existing = data?.find(photo=>photo.fecha===day)
+  const existing = data?.find(photo=>photo.fecha.slice(0,10)===day)
   async function upload(e) {
     const file = e.target.files[0]
     e.target.value = ''
@@ -136,7 +138,7 @@ function ProgressPhoto({user, day, disabled, marked, toggle}) {
     <CardHeader title="Foto de progreso" subtitle={import.meta.env.MODE === "fitquest" ? "Una foto privada por día" : <span className="lab-note">Una por día. Solo imágenes ficticias en este equipo.</span>}
       action={<button type="button" className={s.bare} title="Tomé mi foto de progreso" aria-label="Tomé mi foto de progreso"
         disabled={!!existing || disabled} aria-pressed={!!existing || marked} onClick={toggle}><Icon name="check-circle" size={22}/></button>}/>
-    {existing ? <img className={s.photo} src={existing.url} alt={'Progreso del '+day}/> :
+    {existing ? <PhotoViewer className={s.photo} src={existing.url} alt={'Progreso del '+day}/> :
       <label className={photoStyles.compactBtn+' '+s.photoPick}><Icon name="camera" size={16}/> Guardar foto
         <input type="file" hidden accept="image/jpeg,image/png,image/webp" onChange={upload}
           disabled={!data || busy || disabled}/>
@@ -150,21 +152,26 @@ export function Diary({ user, initialDay }) {
   const [lane, setLane] = useState('sport')
   const [saving, setSaving] = useState(false)
   const key = '/api/diary?user=' + user + '&day=' + day
-  const { data, error, mutate: reload } = useSWR(key, fetcher, { revalidateOnFocus: false, keepPreviousData: true })
+  const production = import.meta.env.MODE==='fitquest'
+  const hard=useHard75(user)
+  const {data:history,error:historyError}=useSWR(production && lane==='health'?'/api/options/health?user='+user:null,fetcher)
+  useSWR(lane==='sport'?'/api/training?user='+user+'&day='+day:null,fetcher,{dedupingInterval:15000,revalidateOnFocus:false})
+  useSWR(lane==='food'?'/api/nutrition?user='+user+'&day='+day:null,fetcher,{dedupingInterval:15000,revalidateOnFocus:false})
+  const { data, error, mutate: reload } = useSWR(key, url=>fetcher(url+(production?'&compact=1':'')), {dedupingInterval:12000, revalidateOnFocus: false, keepPreviousData: true })
   return <div className={s.page+' '+s.diaryRoot}>
     <DayPicker day={day} setDay={setDay} disabled={saving} />
+    {historyError && <p role="alert">No se pudo cargar el historial de Salud.</p>}
     {error ? <p role="alert">No se pudo abrir el día. <button onClick={() => reload()}>Reintentar</button></p> :
       data ? <div className={s.transition} inert={data.day!==day} aria-busy={data.day!==day}><Editor key={data.day} cacheKey={'/api/diary?user='+user+'&day='+data.day} user={user} day={data.day} lane={lane} setLane={setLane}
-        snapshot={data} reload={reload} saving={saving} setSaving={setSaving}/></div> : <div role="status" aria-label="Cargando registro" className={s.skeleton}/>}
+        hard={hard} snapshot={production && history?{...data,history}:data} reload={reload} saving={saving} setSaving={setSaving}/></div> : <div role="status" aria-label="Cargando registro" className={s.skeleton}/>}
   </div>
 }
 
-function Editor({ cacheKey, user, day, lane, setLane, snapshot, reload, saving, setSaving }) {
-  const hard = useHard75(user)
+function Editor({ cacheKey, user, day, lane, setLane, snapshot, reload, saving, setSaving, hard }) {
 
 
-  const {data:photos} = useSWR('/api/fotos?user='+user+'&tipo=progreso',fetcher)
-  const hasPhoto = photos?.some(photo=>photo.fecha===day)
+  const {data:photos} = useSWR(hard.active || lane==='health' ? '/api/fotos?user='+user+'&tipo=progreso' : null,fetcher,{dedupingInterval:30000})
+  const hasPhoto = photos?.some(photo=>photo.fecha.slice(0,10)===day)
   const [draft, setDraft] = useState(() => drafts.get(cacheKey))
   const [message, setMessage] = useState('')
   const values = { ...snapshot.values, ...draft?.changes }
@@ -209,6 +216,7 @@ function Editor({ cacheKey, user, day, lane, setLane, snapshot, reload, saving, 
       const result = await api.post('/api/diary',{ user,day,version:draft.version,changes:draft.changes })
       remember(null)
       await reload(result,false)
+      if(import.meta.env.MODE==='fitquest') mutate('/api/options/health?user='+user)
       setMessage('Registro guardado')
       invalidate()
       if (editingMeals) mutate(menuKey)

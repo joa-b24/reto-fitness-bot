@@ -1,3 +1,5 @@
+import {PhotoViewer} from '../../components/PhotoViewer'
+import {Administration} from './Manage'
 import {useState} from 'react'
 import useSWR from 'swr'
 import {ResponsiveContainer,LineChart,Line,Tooltip,XAxis,YAxis,CartesianGrid} from 'recharts'
@@ -65,6 +67,7 @@ function Trend({profile,range,items,selected,setSelected,onScreen}) {
   const compared=other?plot(profile,other,range).map(r=>({...r,name:other.name})):[]
   const options=items.map(i=><option key={i.key} value={i.key}>{i.name} {i.unit?'· '+i.unit:''}</option>)
   return <Card accent={tone(item.lane)}>
+    <div className={ui.historyPanel}>
     <CardHeader title="Historial" subtitle={rows.length+' registros · '+item.name}/>
     <div className={ui.pair}>
       <label>Indicador<select value={item.key} onChange={e=>{setSelected(e.target.value);setLimit(10)}}>{options}</select></label>
@@ -87,6 +90,7 @@ function Trend({profile,range,items,selected,setSelected,onScreen}) {
       </div>)}
     </div>
     {rows.length>limit && <button onClick={()=>setLimit(limit+25)}>Ver más registros</button>}
+    </div>
   </Card>
 }
 
@@ -133,7 +137,7 @@ function Overview({profile,items,days,previous,settings,open,onScreen,user,windo
     </div>
     <Card><CardHeader title="Últimos logros" action={<button onClick={()=>onScreen('mas','logros')}>Ver logros</button>}/>
       {!earned.length && <small>Aquí aparecerán los logros obtenidos por tu cuenta.</small>}
-      {earned.slice(0,4).map(b=><div className={s.item} key={b.id}><Icon name="award" size={16}/>{b.titulo}<small>{b.fecha_completado}</small></div>)}
+      {earned.slice(0,4).map(b=><div className={ui.medal} key={b.id}><Icon name="award" size={22}/><strong>{b.titulo}</strong><small>{b.fecha_completado}</small></div>)}
     </Card>
     <Report {...{profile,settings,days,items,range}}/>
   </>
@@ -207,7 +211,7 @@ function Health(props) {
   const [first,setFirst]=useState(range.start)
   const [last,setLast]=useState(range.end)
   const [visible,setVisible]=useState(false)
-  const gallery=(photos||[]).filter(f=>inRange(f.fecha,range))
+  const gallery=(photos||[]).filter(f=>inRange(f.fecha.slice(0,10),range))
   const [pair,setPair]=useState(['',''])
   const picked=[pair[0]||gallery.at(-1)?.fecha,pair[1]||gallery[0]?.fecha]
   if (props.settings.private && !visible) return <Card><CardHeader title="Salud privada" subtitle="Mediciones, laboratorio y fotografías"/>
@@ -236,9 +240,9 @@ function Health(props) {
       {!gallery.length && <small>Sin fotos en el periodo.</small>}
       {gallery.length>1 && <div className={ui.pair}>{picked.map((date,i)=>
         <label key={i}>{i?'Después':'Antes'}<select value={date} onChange={e=>setPair(picked.map((v,j)=>i===j?e.target.value:v))}>
-          {gallery.map(f=><option key={f.fecha} disabled={i?f.fecha<picked[0]:f.fecha>picked[1]}>{f.fecha}</option>)}
+          {gallery.map(f=><option key={f.fecha} value={f.fecha} disabled={i?f.fecha<picked[0]:f.fecha>picked[1]}>{f.fecha.slice(0,10)}</option>)}
         </select></label>)}</div>}
-      <div className={ui.gallery}>{[...new Set(picked)].map(date=>gallery.find(f=>f.fecha===date)).filter(Boolean).map(f=><figure key={f.fecha}><img loading="lazy" alt={'Progreso del '+f.fecha} src={f.url}/><figcaption>{f.fecha}</figcaption></figure>)}</div>
+      <div className={ui.gallery}>{[...new Set(picked)].map(date=>gallery.find(f=>f.fecha===date)).filter(Boolean).map(f=><figure key={f.fecha}><PhotoViewer alt={'Progreso del '+f.fecha.slice(0,10)} src={f.url}/><figcaption>{f.fecha.slice(0,10)}</figcaption></figure>)}</div>
     </Card>
   </>
 }
@@ -252,8 +256,8 @@ function Points({profile,range,windows,items,reviews}) {
   const periods=windows.filter(w=>w.start<=profile.today)
   return <>
     <Card><CardHeader title="Puntos del periodo" subtitle={fmt(sum(entries,'points'))+' pts netos'}/>
-      {totals.map(([key,name])=><div className={s.item} key={key}><strong>{name}</strong>
-        <span style={{color:tone(key==='other'?'personal':key)}}>{signed(sum(entries.filter(e=>(catalog.get(e.code)?.lane||'other')===key),'points'))} pts</span></div>)}
+      <div className={ui.pointGrid}>{totals.map(([key,name])=><div style={{"--tone":tone(key==='other'?'personal':key)}} key={key}><strong>{name}</strong>
+        <span style={{color:tone(key==='other'?'personal':key)}}>{signed(sum(entries.filter(e=>(catalog.get(e.code)?.lane||'other')===key),'points'))} pts</span></div>)}</div>
     </Card>
     <Reviews reviews={reviews}/>
     <Card><CardHeader title="Posiciones por temporada y bimestre"/>
@@ -299,9 +303,10 @@ function Dashboard({user,profileView,onScreen,profile,windows,reviews,settings:c
       <div><h2>{settings.alias}</h2><small>{season?.label} · {streak(profile.days,profile.today).current} días con registro</small></div>
       <strong>{rank>=0?'#'+(rank+1)+' · '+fmt(season.rows[rank].puntos)+' pts':'—'}</strong>
     </div>
-    <div className={ui.tabs}>{Object.entries(tabs).map(([key,[name,icon]])=>
+    <div className={ui.tabs}>{Object.entries(profile.role==='admin' && import.meta.env.MODE==='fitquest'?{...tabs,admin:['Administración','settings']}:tabs).map(([key,[name,icon]])=>
       <button key={key} aria-pressed={tab===key} onClick={()=>setTab(key)}><Icon name={icon} size={15}/>{name}</button>)}</div>
-    {tab!=='settings' && <Period {...{profile,windows,range}} onChange={setRange}/>}
+    {tab==='admin' && <Administration user={user}/>}
+    {tab!=='admin' && tab!=='settings' && <Period {...{profile,windows,range}} onChange={setRange}/>}
     {tab==='summary' && <Overview {...props}/>}
     {tab==='stats' && <Stats {...props}/>}
     {tab==='health' && <Health key={range.start+range.end} {...props}/>}

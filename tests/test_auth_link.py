@@ -30,6 +30,16 @@ class AuthLinkTests(TestCase):
         return self.client.post("/api/auth/"+path, base_url=self.origin, json=body,
                                 headers={"Origin":origin or self.origin})
 
+    @patch("backend.dev_sessions.monotonic")
+    def test_short_token_keeps_absolute_deadline(self, clock):
+        clock.return_value = 100
+        self.assertEqual(self.post(dict(account="alias",password="unused"),"login").status_code,200)
+        for instant, response, status in [(650, self.session, 200), (710, self.user, 200), (3701, None, 401)]:
+            clock.return_value = instant
+            self.call.return_value = response
+            result = self.client.get("/api/auth/session", base_url=self.origin)
+            self.assertEqual(result.status_code, status)
+
     def test_reset_and_reuse(self):
         self.assertEqual(self.post(dict(account="alias",password="unused"),"login").status_code,200)
         self.call.reset_mock()

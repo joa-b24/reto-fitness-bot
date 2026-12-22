@@ -18,6 +18,7 @@ def check(port, password, live, tmp, run):
             assert db.execute("SELECT to_regnamespace('fitquest')").fetchone() == (None,)
             with db.transaction():
                 db.execute(schema())
+            db.execute((Path(__file__).resolve().parents[1]/"release/008_preferences.sql").read_text(encoding="utf8"))
             db.execute("SET fitquest.rehearsal='on'")
             assert not db.execute("""SELECT FROM pg_class WHERE relnamespace='fitquest'::regnamespace
                 AND relkind='r' AND NOT relrowsecurity""").fetchall()
@@ -151,6 +152,14 @@ def check(port, password, live, tmp, run):
                 audit(restored,tabs,accounts,facts,history)
                 print("Restauración comprobada")
             if not live:
+                with db.transaction(force_rollback=True):
+                    points = db.execute("SELECT * FROM fitquest.point_events ORDER BY id").fetchall()
+                    before = db.execute("SELECT count(*) FROM fitquest.user_achievements").fetchone()
+                    db.execute((Path(__file__).resolve().parents[1]/"release/009_restart_achievements.sql").read_text(encoding="utf8"))
+                    assert before == db.execute("SELECT count(*) FROM fitquest.achievement_archive").fetchone()
+                    assert db.execute("SELECT count(*) FROM fitquest.user_achievements").fetchone()==(0,)
+                    assert db.execute("SELECT * FROM fitquest.point_events ORDER BY id").fetchall()==points
+                    assert not db.execute("SELECT has_table_privilege('fq_app','fitquest.achievement_archive','SELECT')").fetchone()[0]
                 web(db, port, ids)
             print("Rollback, RLS, repetición y rechazo de cambios OK", len(accounts), created, counts, dict(issues))
             print("Inventario auxiliar", {key: len(tabs[key]) for key in AUX if key in tabs})
@@ -184,6 +193,8 @@ def web(db, port, ids):
         if path == "verify":
             assert body == dict(type="recovery",token_hash="a"*56)
             body = {"email":directory["alias1"]["email"]}
+        if path == "user" and body is None:
+            return dict(id=directory[token]["uid"],role="authenticated",email=directory[token]["email"],email_confirmed_at=True)
         if path == "user" and body is not None:
             assert token == "alias1" and len(body["password"]) >= 12
             return {}
@@ -207,6 +218,19 @@ def web(db, port, ids):
         app.testing = True
         from scripts.check_deployment import smoke
         smoke(app,origin)
+        from psycopg_pool import ConnectionPool
+        with ConnectionPool(kwargs=dict(host="127.0.0.1",port=port,user="fq_app",password=password,
+                                        dbname="postgres",autocommit=True),min_size=1,max_size=1,
+                            check=ConnectionPool.check_connection) as pool:
+            shared=application(origin,directory,photos,auth,pool.getconn,release_connection=pool.putconn)
+            smoke(shared,origin)
+            for alias in ("alias0","alias1","alias0"):
+                session=shared.test_client()
+                assert session.post("/api/auth/login",base_url=origin,headers={"Origin":origin},
+                                    json=dict(account=alias,password=code)).status_code==200
+                assert session.get("/api/profile",base_url=origin).json["display_name"]==alias
+                with pool.connection() as clean:
+                    assert clean.execute("SELECT id FROM fitquest.profiles").fetchall()==[]
         c = app.test_client()
         if "--browser" in sys.argv and "--preview" not in sys.argv:
             browser(application(origin, directory, photos, auth, connect),Path(photos))
@@ -233,6 +257,18 @@ def web(db, port, ids):
         from datetime import datetime
         from zoneinfo import ZoneInfo
         day = datetime.now(ZoneInfo("America/Mexico_City")).date().isoformat()
+        def option(key, **payload):
+            return c.post("/api/options/"+key,base_url=origin,headers={"Origin":origin},json=payload)
+        assert get("/api/options/admin").status_code==403
+        assert option("hard75",user="alias1",start=day,active=True,calorias=2000,proteina=100).status_code==200
+        assert get("/api/hard75").json["config"]["activo"]
+        assert option("hard75",user="alias1",start=day,active=False).status_code==200
+        assert not get("/api/hard75").json["config"]["activo"]
+        assert get("/api/diary?compact=1&day="+day).json["history"]==[]
+        assert get("/api/options/health").status_code==200
+        plan=option("timeline",user="alias1",action="create",name="Nuevo")
+        assert plan.status_code==200 and plan.json["active"]
+        assert get("/api/competition").json["timeline"]["name"]=="Nuevo"
         ranges = dict.fromkeys(("energy","protein","carbs","fat"), [1,2])
         saved = c.post("/api/nutrition",base_url=origin,headers={"Origin":origin},
                        json=dict(user="alias1",day=day,action="targets",**ranges))
@@ -271,6 +307,12 @@ def web(db, port, ids):
         assert get(tile_url).status_code == 403
         assert get(url).status_code == 403 and not get("/api/fotos").json
         assert get("/api/discord").json["available"]
+        catalog=get("/api/options/admin").json
+        assert len(catalog["jobs"])==3
+        first=catalog["jobs"][0]
+        assert option("admin",user="alias0",action="schedule",**first).status_code==200
+        assert option("admin",user="alias0",action="schedule",**first).status_code==409
+        assert option("admin",user="alias0",**catalog["items"][0]).status_code==200
         check_bucket(db, directory, origin, auth, connect, code, day, buf.getvalue())
         print("Origen HTTPS, acceso, sesión, API, fotos, cierre y administración OK")
         if "--preview" in sys.argv:

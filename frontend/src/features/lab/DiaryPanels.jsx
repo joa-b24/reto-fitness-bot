@@ -203,9 +203,11 @@ export function Habits({snapshot,values,change}) {
               <Icon name={done?'check-circle':active?'circle-dot':'circle'} size={17}/>
             </span>
           </button>
-          <small>{h.direction==='+'?'≥':'≤'} {h.target} {h.target===1 && h.unit==='veces'?'vez':h.unit}</small>
+          <small>{h.style==='binary'?'Sí o no':h.direction==='+'?'≥':'≤'} {h.style!=='binary' && [h.target,' ',h.target===1 && h.unit==='veces'?'vez':h.unit]}</small>
           {multi ? <div className={ui.options}>{h.options.map(option=>
             <button key={option} aria-pressed={picked.includes(option)} onClick={()=>set(picked.includes(option)?picked.filter(x=>x!==option):[...picked,option])}>{option}</button>)}</div>
+          : h.style==='binary'? <div className={ui.options}>{['No','Sí'].map((text,i)=>
+            <button key={i} aria-pressed={value===i} onClick={()=>set(value===i?null:i)}>{text}</button>)}</div>
           : h.style==='buttons'? <div className={ui.options}>{Array.from({length:Math.min(30,Math.max(4,Math.ceil(h.target)+1))},(_,i)=>
             <button key={i} aria-pressed={value===i} onClick={()=>set(i)}>{i}</button>)}</div>
           : h.style==='slider'? <SliderInput label={h.name} name={key} value={value} onChange={set}

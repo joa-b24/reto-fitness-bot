@@ -127,3 +127,13 @@ fieldset.panel { gap:24px; min-inline-size:0; }
   .numbers { grid-template-columns:repeat(2,minmax(0,1fr)); }
   .daily .slot { padding:8px; }
 }
+.shoppingEmpty { display:flex; align-items:center; gap:18px; padding:clamp(20px,4vw,44px); background:var(--surface-2); border-radius:18px; margin-top:18px; }
+.shoppingEmpty svg { color:var(--accent); flex:none; }
+.shoppingEmpty strong { font:600 19px var(--font-display); }
+.shoppingEmpty p { color:var(--text-2); margin-top:5px; line-height:1.6; }
+.bounds { display:grid; gap:12px; padding:14px 0; min-width:0; }
+.track { position:relative; height:30px; margin:0 9px; }
+.track::before { content:''; position:absolute; inset:13px 0; border-radius:4px; background:linear-gradient(to right,var(--border-2) var(--from),var(--accent) var(--from) var(--to),var(--border-2) var(--to)); }
+.bounds .track input { position:absolute; inset:0 -9px; width:calc(100% + 18px); max-width:none; margin:0; padding:0; min-height:0; height:30px; background:transparent; border:none; pointer-events:none; appearance:none; }
+.track input::-webkit-slider-thumb { appearance:none; pointer-events:auto; width:18px; height:18px; border:3px solid var(--accent); background:var(--surface); border-radius:50%; cursor:grab; }
+.track input::-moz-range-thumb { pointer-events:auto; border:3px solid var(--accent); background:var(--surface); border-radius:50%; cursor:grab; }

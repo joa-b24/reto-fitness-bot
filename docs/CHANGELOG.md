@@ -1,5 +1,9 @@
 # Historial de cambios
 
+## 2026-12-22 · FitQuest 2.0
+
+Renovación de sesión, consultas compactas, carga de Vision, diseño adaptable, visor de fotos, metas binarias, preferencias de plan y 75 Hard, administración de catálogos y horarios, reinicio de logros con puntos intactos. Ver T-32.
+
 ## FitQuest 2.0 · Sin publicar
 
 - 2026-12-22 · 11C. Perfiles y calendario 006 instalados en transacción. Conciliación local de las dos cuentas autorizadas con descarte explícito de las excepciones.

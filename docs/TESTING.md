@@ -440,3 +440,7 @@ La administradora confirmó ensayo, transacción y restauración final. Consulta
 2026-12-22 · T-30 · FQ-11-02. Consulta de solo lectura confirma LOGIN para fq_app y fq_discord. No se comprobó el panel de Render ni la conexión real del bot.
 
 2026-12-22 · T-31 · FQ-11-02. Pasaron tres pruebas de test_serve_fitquest.py, incluido el diagnóstico de nombres ausentes, similares, espacios y valores vacíos. Sin acceso al entorno de Render.
+
+## T-32 · 2026-12-22 · FQ-11-03
+
+Pasaron 71 pruebas de unittest (incluida renovación de credencial de diez minutos y caducidad a la hora), 14 de Node para laboratorio y 75 Hard, check_sql --release --browser y --storage en PostgreSQL temporal con servicios simulados, ESLint sobre src sin errores y build:release con aviso de tamaño. El lint de toda la carpeta encontró permisos insuficientes. Se verificaron aislamiento al reutilizar conexión y reinicio sintético. En producción se archivaron 11 logros, quedaron cero obtenidos y se conservaron los 462 movimientos y las sumas por perfil. No se midió la latencia autenticada en Render.

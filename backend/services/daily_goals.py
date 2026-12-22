@@ -103,6 +103,8 @@ def save(records,today,items,body):
         r=body["rule"]
         if not isinstance(r,dict) or not isinstance(r.get("key"),str) or r["key"] not in BUILTIN or r["key"] in index:
             raise InvalidRecord()
+        if r["key"] in ("sin_azucar","foto","sesion_exterior") and (r.get("target")!=1 or r.get("direction")!="+"):
+            raise InvalidRecord()
         updates[r["key"]]=checked(r)
     previous=overrides(meta,today)
     changes={k:v for k,v in updates.items() if v!=previous.get(k)}

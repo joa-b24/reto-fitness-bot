@@ -39,7 +39,9 @@ def configure(records, items, today, body):
         rule = LIMITS.get(key,{})
         if target > rule.get("max",1e9) or (rule.get("integer") and target != int(target)):
             raise InvalidRecord()
-        if item.get("direction") not in ("+","-") or item.get("style") not in ("number","slider","buttons","multi"):
+        if item.get("direction") not in ("+","-") or item.get("style") not in ("number","slider","buttons","multi","binary"):
+            raise InvalidRecord()
+        if item["style"]=="binary" and (target!=1 or item["direction"]!="+" or key in BASE):
             raise InvalidRecord()
         options = item.get("options",[])
         if not isinstance(options,list) or len(options)>30 or any(label(x)!=x for x in options):
@@ -52,7 +54,7 @@ def configure(records, items, today, body):
     daily_goals.save(records,today,items,body)
 
 
-def load(records, day):
+def load(records, day, *, compact=False):
     db, uid = records.db, records.uid
     row = db.execute("""
         SELECT d.details,
@@ -60,7 +62,7 @@ def load(records, day):
                    SELECT DISTINCT ON (metric) metric,value FROM fitquest.health_measurements
                    WHERE profile_id=%s AND day<%s ORDER BY metric,day DESC) prev),
                (SELECT jsonb_agg(jsonb_build_object('day',day,'body',details->'body','labs',details->'labs')
-                    ORDER BY day DESC) FROM fitquest.daily_logs WHERE profile_id=%s
+                    ORDER BY day DESC) FROM fitquest.daily_logs WHERE profile_id=%s AND NOT %s
                     AND (details ? 'body' OR details ? 'labs')),
                (SELECT jsonb_object_agg(habit,target) FROM fitquest.habit_targets
                     WHERE profile_id=%s AND validity @> %s::date),
@@ -75,7 +77,7 @@ def load(records, day):
         LEFT JOIN fitquest.daily_logs d ON d.profile_id=p.id AND d.day=%s
         LEFT JOIN fitquest.diary_preferences prefs ON prefs.profile_id=p.id
         WHERE p.id=%s
-    """,(uid,day,uid,uid,day,uid,day,uid,day,day,uid)).fetchone()
+    """,(uid,day,uid,compact,uid,day,uid,day,uid,day,day,uid)).fetchone()
     result = dict(day=day.isoformat(), version=row[4].isoformat() if row[4] else None, values=row[6] or {})
     result["values"].update(row[0] or {})
     values = result["values"]
@@ -90,13 +92,13 @@ def load(records, day):
     return result
 
 
-def journal(records, today, day, data=None):
+def journal(records, today, day, data=None, *, compact=False):
     """Única entrada al diario interactivo de la web y del canal vinculado."""
     day = parse_day(day)
     if day > today:
         raise InvalidRecord()
     if data is None:
-        return load(records, day)
+        return load(records, day, compact=compact)
     if "version" not in data:
         raise Conflict()
     result = save(records, day, today, data)
@@ -149,6 +151,8 @@ def save(records, day, today, data):
                     if code in BASE:
                         changes[code] = len(val) or None
                 elif code not in BASE:
+                    if cfg["style"]=="binary" and number(val) not in (0,1):
+                        raise InvalidRecord()
                     number(val)
                 else:
                     raise InvalidRecord()

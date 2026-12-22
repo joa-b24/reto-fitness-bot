@@ -42,7 +42,7 @@ export function useKpi(user = '') {
 
 export function useCheckpoints(user = '') {
   const url = user ? `/api/checkpoints?user=${encodeURIComponent(user)}` : '/api/checkpoints'
-  return useSWR(url, fetcher, { revalidateOnFocus: false, keepPreviousData: true })
+  return useSWR(user===null?null:url, fetcher, { revalidateOnFocus: false, keepPreviousData: true })
 }
 
 export function useVision(user = '') {

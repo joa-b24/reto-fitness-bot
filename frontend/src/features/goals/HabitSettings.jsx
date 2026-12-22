@@ -1,7 +1,6 @@
 import {useState} from 'react'
 import useSWR, {mutate} from 'swr'
 import {Card,CardHeader} from '../../components/ui/Card'
-import {Icon} from '../../components/ui/Icon'
 import {api,fetcher} from '../../lib/api'
 import {drafts} from '../lab/drafts'
 import {dailyItems,fmt,lanes} from '../profile/metrics'
@@ -14,15 +13,17 @@ import ui from './Goals.module.css'
 const blank={name:'',unit:'veces',category:'Personal',target:1,direction:'+',style:'number',icon:'pill',options:[]}
 const icons={headphones:'Audífonos','book-open':'Libro','phone-off':'Celular',star:'Estrella',shower:'Ducha',pill:'Suplementos',heart:'Corazón',sun:'Sol',brain:'Mente'}
 
-export function HabitSettings({user,profile,range,onScreen,filter}) {
+export function HabitSettings({user,profile,range,onScreen,filter,creating,onClose}) {
   const {data,error,mutate:refresh} = useSWR('/api/habit-settings?user='+user,fetcher)
   const diaryPrefix='/api/diary?user='+user+'&'
   const hasDraft=[...drafts.keys()].some(key=>key.startsWith(diaryPrefix))
   const [busy,setBusy]=useState(false)
-  const [manage,setManage]=useState(false)
   const [points,setPoints]=useState(0)
   const [style,setStyle]=useState('number')
-  const [editing,setEditing]=useState(null)
+  const [current,setCurrent]=useState(null)
+  const editing=creating?blank:current
+  const binary=['sesion_exterior','foto','sin_azucar'].includes(editing?.key) || style==='binary'
+  function setEditing(next){setCurrent(next);if(creating) onClose()}
   const [message,setMessage]=useState('')
   if (error) return <p role="alert">No pudimos cargar tus hábitos.</p>
   if (!data) return <div className={s.skeleton} aria-label="Cargando hábitos" role="status"/>
@@ -46,6 +47,7 @@ export function HabitSettings({user,profile,range,onScreen,filter}) {
     e.preventDefault()
     const data=Object.fromEntries(new FormData(e.currentTarget))
     if (projected>100 || projected<0) return
+    if (binary) Object.assign(data,{direction:'+',target:1,unit:'sí/no'})
     if (editing.builtin) {
       return persist(list,{key:editing.key,direction:data.direction,target:Number(data.target),points:Number(points)})
     }
@@ -78,7 +80,6 @@ export function HabitSettings({user,profile,range,onScreen,filter}) {
       await mutate(k=>typeof k==='string' && /^[/]api[/](profile|competition|points|latest|ranking|kpi|diary)/.test(k))
       setPoints(0)
       setEditing(null)
-      setManage(false)
       setMessage('Meta diaria guardada.')
     } catch (err) {
       if (err.message.startsWith('409')) {
@@ -91,15 +92,6 @@ export function HabitSettings({user,profile,range,onScreen,filter}) {
   }
   if (filter==='personal') return null
   return <section className={s.stack} aria-label="Hábitos de Registro">
-    <div className={s.toolbar}>
-      <strong>{filter==='archived'?'Hábitos archivados':'Metas diarias'}</strong>
-      <div className={ui.manage}>
-        <button type="button" disabled={busy} onClick={()=>{setManage(false);open(blank)}}>+ Nuevo hábito</button>
-        <button type="button" disabled={busy} aria-expanded={manage} onClick={()=>{setManage(!manage);setEditing(null);setMessage('')}}>
-          <Icon name="settings" size={14}/>Configurar hábitos
-        </button>
-      </div>
-    </div>
     {filter!=='archived' && <div className={ui.budget}>
       <div><strong>{fmt(total/100)} / 100 pts</strong><span>Máximo diario</span></div>
       <div className={ui.bands}>{Object.keys(lanes).map(lane=>
@@ -108,19 +100,16 @@ export function HabitSettings({user,profile,range,onScreen,filter}) {
       {total<10000 && <small className={ui.warn}>Quedan {fmt(100-total/100)} puntos sin asignar. Puedes guardar así.</small>}
     </div>}
     {!editing && message && <small role="status">{message}</small>}
-    {manage && <div className={s.row}>
-      {hasDraft ? <small>Guarda o descarta el registro para modificar hábitos existentes.</small> :
-        active.map(h=><button type="button" key={h.key} disabled={busy} onClick={()=>open(h)}>{h.name}</button>)}
-    </div>}
     {editing && <Card accent="var(--lane-habitos)">
       <CardHeader title={editing.key?editing.name:'Nuevo hábito'} subtitle="Los cambios se aplican desde hoy. Las fechas anteriores conservan sus puntos."/>
-      <form key={editing.key || 'new'} className={s.grid} onSubmit={submit}>
-        {[['name','Nombre'],['unit','Unidad'],['category','Categoría'],['target','Meta']].filter(([k])=>!editing.builtin || k==='target').map(([k,title])=>
+      <form key={editing.key || 'new'} className={ui.habitEditor} onSubmit={submit}>
+        {[['name','Nombre'],['unit','Unidad'],['category','Categoría'],['target','Meta']].filter(([k])=>(!editing.builtin || k==='target') && !(binary && ['target','unit'].includes(k))).map(([k,title])=>
           <label key={k}>{title}<input required type={k==='target'?'number':'text'} min="0" step="any" maxLength="50" name={k} defaultValue={editing[k]}/></label>)}
         {[['icon','Ícono',icons],['direction','Dirección',{'+':'Más es mejor','-':'Menos es mejor'}],
-          ['style','Control',{number:'Número',slider:'Barra',buttons:'Botones',multi:'Selección múltiple'}]].filter(([key])=>!editing.builtin || key==='direction').map(([key,title,map])=>
+          ['style','Control',{number:'Número',slider:'Barra',buttons:'Botones',multi:'Selección múltiple',...(!editing.key || editing.key.startsWith('custom-')?{binary:'Sí o no'}:{})}]].filter(([key])=>(!editing.builtin || key==='direction') && !(binary && key==='direction')).map(([key,title,map])=>
           <label key={key}>{title}<select name={key} defaultValue={editing[key]} onChange={key==='style'?e=>setStyle(e.target.value):undefined}>
             {Object.entries(map).map(([k,v])=><option key={k} value={k}>{v}</option>)}</select></label>)}
+        {binary && <div className={ui.binary}><strong>¿Se cumplió?</strong><span>Sí · 1</span><span>No · 0</span><small>Sin respuesta queda sin registrar.</small></div>}
         {style==='multi' && <label>Opciones separadas por comas<input required name="options" placeholder="Creatina, B12, …" defaultValue={editing.options.join(', ')}/></label>}
         <label>Puntos diarios
           <input type="number" name="points" min="0" max="100" step="0.01" required value={points} onChange={e=>setPoints(e.target.value)}/>
@@ -138,9 +127,9 @@ export function HabitSettings({user,profile,range,onScreen,filter}) {
         onClick={()=>{if(confirm('¿Quitar la meta de Registro y conservar su historial?')) persist(list.map(h=>h.key===editing.key?{...h,archived:true,points:0}:h))}}>Archivar hábito</button>}
       {message && <p role="alert">{message}</p>}
     </Card>}
-    <ProgressRows daily={shown} personal={[]} {...{profile,range,onScreen}} edit={item=>{
+    {!creating && <ProgressRows daily={shown} personal={[]} {...{profile,range,onScreen}} edit={item=>{
       open(item)
       if (!hasDraft) requestAnimationFrame(()=>document.querySelector('[aria-label="Hábitos de Registro"] form')?.scrollIntoView({block:'center'}))
-    }}/>
+    }}/>}
   </section>
 }

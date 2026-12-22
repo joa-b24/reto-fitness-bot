@@ -49,3 +49,10 @@
   .goalRow button > span { flex-wrap:wrap; gap:3px; }
   .goalRow button > span span { white-space:normal; }
 }
+.habitEditor { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(210px,100%),1fr)); align-items:start; gap:20px; }
+.habitEditor label { min-width:0; }
+.binary { display:flex; flex-wrap:wrap; gap:12px; align-items:center; padding:14px; border-radius:14px; background:var(--surface-2); }
+.binary span { color:var(--ok); }
+.binary span+span { color:var(--text-2); }
+.habitEditor .budgetNotice { grid-column:1/-1; }
+.habitEditor button { justify-content:center; min-height:42px; }

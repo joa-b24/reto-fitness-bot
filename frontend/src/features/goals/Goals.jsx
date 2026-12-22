@@ -146,6 +146,7 @@ function GoalList({user,onScreen,profile,windows}) {
   const {data,error,mutate} = useSWR('/api/goals?user='+user,fetcher)
   const {data:challenges} = useSWR('/api/retos?user='+user,fetcher)
   const [creating,setCreating] = useState(false)
+  const [habit,setHabit]=useState(false)
   const [busy,setBusy] = useState(false)
   const [message,setMessage] = useState('')
   async function save(body) {
@@ -174,12 +175,15 @@ function GoalList({user,onScreen,profile,windows}) {
     <div className={s.toolbar}>
       <div className={gStyles.filters}>
         {Object.entries({all:'Todas',daily:'Diarias',personal:'Personales',archived:'Archivadas'}).map(([id,title])=>
-          <button type="button" key={id} aria-pressed={filter===id} onClick={()=>{setFilter(id);setExpanded(null)}}>{title}</button>)}
+          <button type="button" key={id} aria-pressed={filter===id} onClick={()=>{setFilter(id);setExpanded(null);setCreating(false);setHabit(false)}}>{title}</button>)}
       </div>
-      {!creating && <button className={s.primary} onClick={()=>{setMessage('');setExpanded(null);setCreating(true);setFilter('personal')}}>+ Nueva meta</button>}
+      {!creating && !habit && <div className={s.row}>
+        <button onClick={()=>{setExpanded(null);setHabit(true);setFilter('daily')}}>+ Nuevo hábito</button>
+        <button className={s.primary} onClick={()=>{setMessage('');setExpanded(null);setCreating(true);setFilter('personal')}}>+ Nueva meta</button>
+      </div>}
       <Period {...{profile,windows,range}} onChange={setRange}/>
     </div>
-    <HabitSettings {...{user,profile,range,filter,onScreen}}/>
+    <HabitSettings key={habit?'new':filter} creating={habit} onClose={()=>setHabit(false)} {...{user,profile,range,filter,onScreen}}/>
     {filter!=='daily' && <fieldset disabled={busy}>
       <div className={s.row}>
         <strong>Metas personales</strong>

@@ -29,6 +29,7 @@ class Session:
     linked: dict = field(default_factory=dict)
     viewing: str | None = None
     email: str | None = field(default=None, repr=False)
+    token_expires: float | None = None
 
 
 def validate(user, session):
@@ -41,8 +42,18 @@ def validate(user, session):
 
 
 def verify(call, session):
-    # Servidor de un solo hilo. Rotar únicamente en el servidor, nunca ampliar el límite local.
+    # Las renovaciones se serializan por cookie. El límite de sesión sigue siendo fijo.
     now = monotonic()
+    if session.token_expires and session.token_expires > now + 90:
+        try:
+            user = call("user", session.token)
+        except CheckError as error:
+            if error.status != 401:
+                raise
+        else:
+            validate(user, session)
+            session.checked = now
+            return
     result = call("token?grant_type=refresh_token", body={"refresh_token": session.refresh})
     validate(result.get("user"), session)
     token, refresh, ttl = (result.get(k) for k in ("access_token", "refresh_token", "expires_in"))
@@ -50,7 +61,10 @@ def verify(call, session):
             and type(ttl) is int and ttl > 0):
         raise CheckError("Sesión inválida", 401)
     session.token, session.refresh = token, refresh
-    session.expires = min(session.expires, now + ttl)
+    if session.token_expires is not None:
+        session.token_expires = now + ttl
+    else:
+        session.expires = min(session.expires, now + ttl)
     if monotonic() >= session.expires:
         raise CheckError("Sesión caducada", 401)
     session.checked = now
@@ -177,7 +191,7 @@ def install(app, call, profile_check=None, admin_check=None):
             params["user"] = g.account
             request.args = ImmutableMultiDict(params)
         if app.config.get("DEV_FEATURES") and request.endpoint in (
-                "competition", "complete_challenge", "edit", "modules", "discord_settings", "planning.api_vision_post"):
+                "manage", "competition", "complete_challenge", "edit", "modules", "discord_settings", "planning.api_vision_post"):
             if request.method == "GET" and request.args.getlist("user") == [g.account]:
                 return
             body = request.get_json(silent=True)
@@ -207,7 +221,12 @@ def install(app, call, profile_check=None, admin_check=None):
             refresh = result["refresh_token"]
             if not isinstance(refresh, str) or not refresh:
                 abort(401)
-            session = Session(name, uid, token, refresh, now + ttl, now, email=email)
+            if ttl <= 0:
+                abort(401)
+            token_expires = now + ttl if directory else None
+            if directory:
+                ttl = 3600
+            session = Session(name, uid, token, refresh, now + ttl, now, email=email, token_expires=token_expires)
             if directory and str(uid) != directory[name]["uid"]:
                 abort(403)
             validate(result["user"], session)

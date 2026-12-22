@@ -303,6 +303,15 @@ def api_hard75():
             if records.db.execute("SELECT has_table_privilege('fitquest.hard75_settings','SELECT')").fetchone()[0]:
                 row = records.db.execute("""SELECT active,starts_on,rules FROM fitquest.hard75_settings
                     WHERE profile_id=%s""", (records.uid,)).fetchone()
+                if current_app.config.get("FQ_DIRECTORY") and (not row or not row[0]):
+                    now = datetime.now(pytz.timezone('America/Mexico_City'))
+                    cfg=dict(activo=False,inicio=row[1].isoformat() if row else None)
+                    bounds=records.db.execute("""SELECT upper(energy),lower(protein) FROM fitquest.nutrition_targets
+                        WHERE profile_id=%s AND validity @> %s::date LIMIT 1""",(records.uid,now.date())).fetchone()
+                    for i,key in enumerate(("calorias","proteina")):
+                        default=float(bounds[i]) if bounds and bounds[i] is not None else None
+                        cfg[key]=row[2].get(key,default) if row else default
+                    return jsonify(config=cfg,today=now.date().isoformat(),hour=now.hour,days={})
                 if row:
                     start = row[1].isoformat()
                     allowed = ("aguaMin","lecturaMin","graciaHora","calorias","proteina")

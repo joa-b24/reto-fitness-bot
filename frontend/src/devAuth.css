@@ -42,3 +42,15 @@
   background:var(--surface); color:var(--warn); border:1px solid currentColor;
   font:600 13px/1.5 var(--font-ui); pointer-events:none;
 }
+.dev-login { min-height:100dvh; padding:clamp(16px,5vw,70px); background:var(--bg); font:500 14px/1.55 var(--font-ui); }
+.dev-login form { width:min(100%,440px); padding:clamp(8px,4vw,32px); background:none; border:0; }
+.dev-login form>strong { display:flex; align-items:center; gap:8px; font:700 23px var(--font-display); }
+.dev-login form>strong::before { content:''; width:24px; height:24px; transform:skew(-18deg); background:linear-gradient(90deg,var(--accent) 30%,transparent 30% 43%,var(--accent) 43% 73%,transparent 73% 86%,var(--accent) 86%); margin-right:4px; }
+.dev-login strong span { font:500 12px var(--font-mono); }
+.dev-login h1 { margin-top:clamp(28px,6vh,64px); font:600 clamp(30px,5vw,42px)/1.1 var(--font-display); letter-spacing:-.04em; }
+.dev-login p { font-size:14px; line-height:1.65; }
+.dev-login input,.dev-login button { min-height:50px; font-size:16px; border-radius:14px; }
+.dev-login input { background:var(--surface); }
+.dev-login button { font-weight:650; }
+.dev-login summary { color:var(--text-2); }
+.dev-login form:focus-within strong::before { transform:skew(-18deg) scaleY(1.12); }

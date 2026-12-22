@@ -1,5 +1,9 @@
 # Estado de FitQuest 2.0
 
+**22 de diciembre de 2026 · FQ-11-03.** La titular confirmó acceso web y autorizó cambios, reinicio de logros sin retirar puntos y publicación por push de la rama 2.0. Preferencias y reinicio aplicados en Supabase. Implementación validada localmente según T-32 y D-87. Pendientes comprobación de la versión servida, rendimiento real, aceptación visual y operación de Discord y UptimeRobot. La administración edita entradas existentes, sin crear reglas nuevas.
+
+## Historial de publicación
+
 **22 de diciembre de 2026 · Corte 11D completado.** La administradora confirma ensayo, transacción y restauración final. T-28 confirma la carga en Supabase. Sheets queda congelado. No repetir la importación. 11E en curso, solo web. Directorio reducido y compilación listos. [Continuar en el paso 5](CORTE.md#5-configurar-el-servicio-existente-de-render). Ambos roles tienen LOGIN (T-30). La administradora informa que cambió las variables de entorno. El arranque informó de FQ_PUBLISHABLE_KEY ausente aunque figura en el panel según la administradora. Desplegar diagnóstico T-31 y confirmar archivos secretos. Pendientes despliegue, conexión, invitaciones, vinculación, aceptación de las titulares y UptimeRobot.
 
 ## Historial previo al corte

@@ -91,7 +91,7 @@ input, select, textarea { font-family: inherit; }
 
 .main-body {
   padding: 24px 32px 80px;
-  max-width: 1400px;
+  max-width: none;
   width: 100%;
 }
 
