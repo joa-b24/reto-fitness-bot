@@ -388,3 +388,10 @@ Pasaron build:release con advertencia de tamaño, ESLint de devAuth.jsx, check_d
 ## 2026-12-22 · T-20 · FQ-11-01
 
 Pasó tests/check_sql.py --release con 204800 bytes en la base temporal, incluyendo aislamiento por cuenta y restauración. En fitquest se verificó el bucket privado exclusivo para WebP, RLS y ausencia de políticas previas. Se aplicó 007 por migración. Se comprobaron dos políticas de lectura e inserción para authenticated, resultado nulo de ambas funciones sin identidad y ejecución de la función de capacidad por fq_app, denegada a authenticated. El asesor señaló RLS sin políticas en legacy_archive y migration_records. No se ampliaron permisos. Pendiente prueba real con cuentas. Sin cuentas, perfiles ni temporadas, no se ejecutó 006.
+
+2026-12-22 · T-20 · Revisión estática del acceso por contraseña y del requisito de correo confirmado. Sin flujo de activación identificado en devAuth.jsx. Sin pruebas de envío ni cambios remotos.
+
+<a id="recuperacion-11c"></a>
+## 2026-12-22 · T-21 · FQ-11-01
+
+Pasaron 60 pruebas Python y 14 JavaScript, ESLint de las dos pantallas de acceso, build:release con aviso de tamaño y check_deployment. tests/test_auth_link.py usa dobles locales para alta, recuperación, denegación de origen y cuenta ajenos, enlace usado, perfil inactivo, errores y cierre de sesión. check_sql.py --release --browser pasó con Auth simulado en Chrome. Se verificó la retirada del fragmento, la confirmación desigual, el cambio y el retorno al acceso. Sin generación real, prueba del portapapeles personal, envío ni publicación.

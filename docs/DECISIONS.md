@@ -179,3 +179,7 @@ Al cambiar una decisión, añadir una entrada fechada con motivo, alternativas y
 2026-12-22 · D-75 · FQ-11-01. La usuaria autoriza commits y push a fitquest/etapas-11a-11b. Se mantiene main intacta, sin merge, despliegue ni activación de servicios.
 
 2026-12-22 · D-76 · FQ-11-01. Autorizada la instalación de 007 y 006. Aceptar 200000 bytes o los 204800 del panel en la comprobación del bucket privado. Sin cambios en la compresión. Diferir 006 hasta disponer de perfiles, comprobar fechas y evitar duplicar el calendario del corte.
+
+2026-12-22 · FQ-11-01 · Sin cambio de autorización. Se propone mantener la URL de Render y valorar invitaciones individuales generadas desde un entorno privado. Pendiente decidir el canal.
+
+2026-12-22 · D-77 · FQ-11-01. Aceptada la generación local de enlaces individuales de invitación y recuperación con entrega privada manual sin SMTP. Se recomienda una cuenta por participante y asignar admin a la cuenta habitual de la administradora. Sin altas, asignación efectiva ni envíos en esta sesión.

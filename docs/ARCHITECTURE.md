@@ -224,3 +224,7 @@ scripts/release_cutover.py usa COPY entre dos bases del clúster temporal. Compr
 ### 11C · Imágenes privadas y recuperación
 
 En producción backend/photo_bucket.py accede a la [API de objetos privados](https://supabase.com/docs/guides/storage/serving/downloads) con JWT de la sesión activa. La API Flask valida cuenta, ámbito y fecha. [007_storage.sql](../release/007_storage.sql) aplica acceso por UUID de perfil activo y reserva la lectura de uso agregado para administración. Los nombres históricos llevan huella para conservar varias capturas al día. WebP limita el lado mayor a 1280 px y reduce calidad y dimensiones hasta 200000 bytes. La comparación solicita solo las fotos elegidas y no genera derivados adicionales. El procedimiento de copia, recuperación y límites está en [PRODUCTION](PRODUCTION.md).
+
+### 11C · Recuperación por enlace
+
+scripts/auth_link.py se ejecuta únicamente desde el equipo privado de administración. El enlace lleva la prueba de un solo uso en el fragmento que se elimina al cargar el cliente. La única entrega al servidor es por POST del formulario al mismo origen. Con la clave publicable se verifica la prueba en Auth, se contrasta la identidad confirmada con el directorio y el perfil activo y se actualiza la contraseña de esa sesión. No se inicia una sesión de FitQuest. Sin credencial administrativa en la aplicación desplegada. [Procedimiento](PRODUCTION.md).

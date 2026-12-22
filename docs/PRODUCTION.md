@@ -96,10 +96,25 @@ Infraestructura autorizada por D-72. Sin corte ni publicación. Nunca usar insta
 
 El proyecto ya existe en [Free](https://supabase.com/pricing) según D-71. Revisar Usage, el riesgo de pausa por inactividad y la restauración de exportaciones externas antes del corte. No crear otro proyecto.
 
-- En Authentication → Sign In / Providers desactivar [Allow new users to sign up](https://supabase.com/docs/guides/auth/general-configuration) y el acceso anónimo. Mantener Email activo. Antes de enviar invitaciones comprobar [SMTP propio](https://supabase.com/docs/guides/auth/auth-smtp) para destinatarias externas y [Site URL](https://supabase.com/docs/guides/auth/redirect-urls) con destino HTTPS operativo.
+- En Authentication → Sign In / Providers desactivar [Allow new users to sign up](https://supabase.com/docs/guides/auth/general-configuration) y el acceso anónimo. Mantener Email activo. Comprobar [Site URL](https://supabase.com/docs/guides/auth/redirect-urls) con destino HTTPS operativo. El modo manual de D-77 no envía correos.
 - En Integrations → Data API → Settings revisar [Exposed schemas](https://supabase.com/docs/guides/api/using-custom-schemas) antes y después de instalar. Debe faltar fitquest.
 - En Database → Backups verificar fecha, retención y [restauración](https://supabase.com/docs/guides/platform/backups) en un entorno aislado. En Free preparar exportaciones privadas externas. Incluir los objetos privados en la copia externa. Revisar [facturación](https://supabase.com/docs/guides/platform/billing-on-supabase) de la organización, cómputo de ambos proyectos, uso y extras.
-- Para el paso 2 usar [Authentication → Users → Add user → Send invitation](https://supabase.com/docs/guides/auth/users). Buscar cada correo en Users, copiar su UID y contrastar el campo legacy con la primera columna de Datos en Sheets. Una entrada por cuenta. El ensayo valida la cobertura del origen sin comprobar el par correo y UID en Auth real.
+- Para el paso 2 usar la utilidad privada de invitación descrita abajo y comprobar las cuentas en [Authentication → Users](https://supabase.com/docs/guides/auth/users). Buscar cada correo en Users, copiar su UID y contrastar el campo legacy con la primera columna de Datos en Sheets. Una entrada por cuenta. El ensayo valida la cobertura del origen sin comprobar el par correo y UID en Auth real.
+
+### Generar un enlace privado para recuperar el acceso
+
+Con FitQuest 2.0 en HTTPS y perfiles activos, abrir PowerShell en la raíz en el equipo privado de administración. Verificar primero la identidad de la solicitante por un canal conocido. El enlace da acceso al cambio de contraseña. No compartirlo con terceras personas ni generar enlaces para probar en cuentas reales.
+
+~~~powershell
+.\.venv\Scripts\python.exe -B -m scripts.auth_link
+~~~
+
+1. Si faltan las variables, introducir la referencia del proyecto fitquest (FQ_REF), el origen HTTPS de 2.0 sin ruta (FQ_ORIGIN) y la ruta al JSON privado (FQ_DIRECTORY). Confirmar el sitio. No apuntar al servicio de 1.0.
+2. Escribir el alias de la cuenta. Introducir en el indicador oculto una clave secreta de [Supabase API Keys](https://supabase.com/docs/guides/api/api-keys) exclusiva del equipo de administración. No usar la contraseña de base de datos. Nunca poner esta clave en comandos, Git, Render ni en la aplicación web.
+3. El script pide a [Auth un enlace de recuperación](https://supabase.com/docs/reference/javascript/auth-admin-generatelink), valida la cuenta y copia el enlace de FitQuest al portapapeles de Windows. No envía mensajes. Desactivar historial y sincronización de portapapeles antes de copiar material sensible. Pegar solo en el chat privado verificado de la titular. Vaciar el portapapeles al terminar.
+4. La titular escribe dos veces la contraseña y vuelve a iniciar sesión. Si el enlace caducó o se consumió, generar otro con el mismo comando. La caducidad depende de Auth. El servidor intenta [cerrar las sesiones remotas](https://supabase.com/docs/guides/auth/signout) y descarta las sesiones locales relacionadas. Si aparece el aviso de cierre remoto, revisar las sesiones desde Auth.
+
+**Solo para alta inicial** · Añadir `--invite` al comando. Esto puede crear una cuenta en Auth. Solicita el correo dos veces en privado y no requiere un directorio ya completo. Antes de distribuir el enlace verificar correo y UUID, perfil activo, directorio cargado y disponibilidad de 2.0. Coordinar el alta y la activación por la vigencia del enlace. No usar esta opción para recuperar una cuenta. La administradora puede participar con su propia cuenta. Un tercer perfil sin origen alteraría la validación histórica y el calendario.
 
 ### Respaldo inicial en Free
 

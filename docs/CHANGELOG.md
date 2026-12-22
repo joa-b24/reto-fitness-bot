@@ -2,6 +2,8 @@
 
 ## FitQuest 2.0 · Sin publicar
 
+- 2026-12-22 · 11C. Enlaces manuales para altas y recuperación, pantalla para elegir la contraseña y cierre de sesiones relacionadas.
+
 - 2026-12-22 · 11C. Instalado 007 en fitquest. Se acepta el límite del panel de 204800 bytes y se mantienen las imágenes de la aplicación en 200000 bytes como máximo.
 
 - 2026-12-22 · 11C. Comprobación del esquema instalado. Al recargar, la interfaz espera la validación de la sesión antes de mostrar el formulario de acceso.
