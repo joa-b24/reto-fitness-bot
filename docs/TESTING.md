@@ -428,3 +428,7 @@ Reproducido BackupError de pg_restore con la copia previa. El servidor local rec
 ## T-27 · 2026-12-22 · FQ-11-02
 
 Tras ProgrammingError y APIError se verificaron cero registros de migración, diarios, movimientos y archivos en el destino. Tres lecturas consecutivas agrupadas coincidieron con la selección privada anterior. Pasaron 67 pruebas unitarias, incluidos reintento de HTTP 429, rechazo inmediato de 403 y diagnóstico SQL sin detalles privados. No se recuperaron los códigos originales. Falta validar la conexión interactiva al destino.
+
+## T-28 · 2026-12-22 · FQ-11-02
+
+La administradora confirmó ensayo, transacción y restauración final. Consulta agregada en producción con una instantánea, dos perfiles, 41 diarios, 462 movimientos, diez objetos y ambos roles sin LOGIN. Preparados directorio web reducido y build:release. En un PostgreSQL efímero con datos sintéticos, la activación permitió conectar con fq_app, conservó la contraseña al repetir y mantuvo fq_discord sin LOGIN. Falta activación real y validación web privada.

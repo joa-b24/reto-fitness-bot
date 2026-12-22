@@ -209,3 +209,7 @@ En el clúster temporal se omiten solo sentencias independientes de metadatos pg
 ## D-84 · 2026-12-22 · Lecturas del corte
 
 Agrupar valores y fórmulas por separado. Reintentar únicamente lecturas transitorias de Google. Mantener las tres comparaciones del origen y evitar reintentos automáticos de escrituras. Diagnosticar PostgreSQL por etapa, ubicación y SQLSTATE disponible, sin valores ni consultas.
+
+## D-85 · 2026-12-22 · Inicio de 11E
+
+Tras la confirmación del corte por la administradora se mantiene congelado el origen. El asistente de activación usa credenciales introducidas localmente y habilita solo fq_app. Mantener Discord apagado y publicar la web tras la validación privada conforme a D-80.

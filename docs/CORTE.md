@@ -47,35 +47,17 @@ Tras los incidentes posteriores de T-27, comprobar de nuevo con el ensayo sin --
 
 ## 4. Habilitar únicamente la web
 
-Con la conciliación aprobada, generar y guardar en el gestor de contraseñas una contraseña nueva exclusiva de fq_app. Conectar desde PowerShell con la contraseña de instalación.
+**Continuar aquí.** La administradora ya confirmó el corte y la restauración. No repetir pasos 1–3. Se preparó el directorio web reducido y se compiló la interfaz. Mantener 1.0 detenida.
+
+En la misma terminal de PowerShell del corte ejecutar
 
 ~~~powershell
-psql "host=$env:FQ_DB_HOST port=5432 dbname=postgres user=postgres.$env:FQ_REF sslmode=verify-full sslrootcert='$env:FQ_CA'" -X -W -v ON_ERROR_STOP=1
+.\.venv\Scripts\python.exe -B -m scripts.activate_web
 ~~~
 
-Dentro de psql ejecutar línea a línea. En la primera línea introducir dos veces la nueva contraseña. Ante cualquier error salir sin habilitar LOGIN.
+Introducir la clave publicable sb_publishable_ de fitquest, una contraseña nueva y exclusiva de fq_app dos veces y por último la contraseña existente de postgres. Guardar la nueva en un gestor de contraseñas para FQ_DB_PASSWORD en Render. Si fq_app ya está habilitado, usar la contraseña existente. El comando conserva su contraseña en ese caso. No usa la clave secreta de Storage. Los valores no se muestran al escribir.
 
-~~~text
-\password fq_app
-ALTER ROLE fq_app LOGIN;
-SELECT rolname, rolcanlogin, rolsuper, rolbypassrls FROM pg_roles WHERE rolname IN ('fq_app','fq_discord');
-\q
-~~~
-
-Solo fq_app debe permitir login. Ninguno debe ser superusuario ni omitir RLS. Probar la web en privado sin abrir puertos.
-
-~~~powershell
-$env:FQ_STORAGE = 'supabase'
-$env:FQ_PUBLISHABLE_KEY = (Read-Host 'Clave publicable de fitquest').Trim()
-$env:FQ_DB_PASSWORD = [System.Net.NetworkCredential]::new('',(Read-Host 'Clave de fq_app' -AsSecureString)).Password
-try {
-  npm.cmd --prefix frontend run build:release
-  if ($LASTEXITCODE) { throw 'Fallo al compilar' }
-  & $py -B -m scripts.check_deployment --smoke
-} finally { Remove-Item Env:FQ_DB_PASSWORD }
-~~~
-
-Exigir «Servicio privado comprobado sin abrir puertos». Mantener desactivado el registro público de Supabase. No activar Discord.
+El comando valida el destino, habilita únicamente fq_app y arranca la aplicación en privado sin abrir puertos. Al aparecer «Web privada lista para Render» continuar con el paso 5. Si falla después de habilitar el rol, no repetir la importación. Mantener desactivado el registro público.
 
 ## 5. Configurar el servicio existente de Render
 

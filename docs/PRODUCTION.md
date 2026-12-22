@@ -1,6 +1,6 @@
 # Transición de FitQuest a producción
 
-**22 de diciembre de 2026** · [Guía completa desde la pausa hasta la publicación web](CORTE.md). Iniciar con el ensayo privado del paso 1. No se ha detenido 1.0 ni ejecutado la importación. Ver T-25.
+**22 de diciembre de 2026** · [Guía completa desde la pausa hasta la publicación web](CORTE.md). Corte realizado y restauración confirmada (T-28). Continuar en el paso 4 sin repetir la importación.
 
 **22 de diciembre de 2026 · Autorizadas 11A, 11B, infraestructura 11C y ejecución condicionada de 11D y 11E según D-80.** La versión vigente continúa en Sheets. El ensayo de hábitos se ejecuta en una base temporal. Nunca dirigir scripts de demo, semillas, roles de desarrollo, usuarios ficticios ni la copia temporal a producción.
 

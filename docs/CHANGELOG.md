@@ -154,3 +154,7 @@ La restauración temporal admite metadatos pg_attver en el esquema de FitQuest. 
 ## 2026-12-22 · Diagnóstico del corte
 
 Lecturas agrupadas de Sheets, reintentos limitados de lectura y errores de PostgreSQL con ubicación. Se distingue la contraseña de postgres de la clave secreta de Storage.
+
+## 2026-12-22 · Corte completado
+
+Importación de las dos cuentas y restauración final confirmadas. Se unifica la activación del rol web y el sondeo privado en scripts.activate_web.
