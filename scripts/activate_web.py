@@ -19,8 +19,7 @@ def enable(db, directory, password):
             AND (SELECT count(*)=1 FROM fitquest.migration_records WHERE source='snapshot')
             AND EXISTS (SELECT FROM fitquest.daily_logs)
             AND (SELECT count(*)=2 FROM pg_roles WHERE rolname IN ('fq_app','fq_discord')
-                 AND NOT rolsuper AND NOT rolbypassrls AND NOT rolcreaterole
-                 AND (rolname='fq_app' OR NOT rolcanlogin))""").fetchone() != (True,):
+                 AND NOT rolsuper AND NOT rolbypassrls AND NOT rolcreaterole)""").fetchone() != (True,):
             raise SystemExit("Revisar el destino, la importación y los roles. No se modificó el acceso.")
         expected = {(UUID(row["uid"]),name) for name,row in directory.items()}
         if len(expected)!=2 or set(db.execute("SELECT id,display_name FROM fitquest.profiles WHERE active")) != expected:
@@ -54,7 +53,7 @@ def main():
     print("Acceso web habilitado. Iniciando la web en privado.")
     app = application(origin,directory,photos,auth,lambda: psycopg.connect(**opts))
     smoke(app,origin)
-    print("Web privada lista para Render. Discord permanece apagado.")
+    print("Web privada lista para Render.")
 
 
 if __name__ == "__main__":

@@ -216,7 +216,7 @@ En el ensayo autorizado usar `--release-history --private-map`. La selección en
 - Con el directorio privado confirmado, repetir --release-history --private-map --media. Verificar que los dos hitos sin titular quedan excluidos de producción según D-70, sin modificar Sheets. Detener la generación de nuevos retos de 1.0 en la ventana autorizada, dejar vencer los vigentes y exigir cero publicaciones sin cerrar al repetir con la fuente congelada.
 - El cargador de 11D solo acepta bases temporales locales. Comprueba el catálogo, bloquea el destino, simula con rollback, aplica en transacción y compara cada tabla. No mezclar los perfiles y el calendario de una carga completa con altas manuales duplicadas. Antes de usar un destino real faltan la conexión al destino autorizado, las comprobaciones de identidad contra Auth, el respaldo recuperable de archivos y el ensayo del diferencial. Ante fallo previo al commit usar rollback. Tras el commit verificar una restauración aislada.
 - Después de configurar la infraestructura, añadir --config a la comprobación de despliegue para validar variables, directorio y proveedor seleccionado sin abrir conexiones. Solo con autorización de 11E usar --smoke en su lugar. Este último conecta con el destino configurado, ejecuta la fábrica WSGI y comprueba salud, interfaz, bloqueo anónimo y rechazo de otro origen sin publicar puertos. No comprueba el proxy HTTPS ni el acceso real de una participante.
-- No habilitar Discord junto con el arranque web. Requiere su propia prueba real y autorización de entrega.
+- D-86 autoriza el bot 2.0 y los avisos junto con la web. Seguir CORTE 4.1–7 y comprobar los canales reales.
 
 ## Repetir el ensayo desde PowerShell
 
@@ -258,7 +258,7 @@ Solo tras cumplir los pasos 1–4 siguientes y confirmar cero vigentes, repetir 
 2. Pausar escrituras de web, bot y tareas. Registrar la hora y conservar una exportación privada de todas las hojas, referencias de archivos y copia recuperable del destino. Comprobar la restauración antes de continuar.
 3. Comprobar qué migraciones están instaladas y aplicar solo las pendientes ya ensayadas en transacción. Usar nombres con esquema como fitquest.profiles fuera del lote. Verificar los UUID y reconciliar los perfiles y calendarios ya existentes sin duplicar altas. Verificar acceso denegado a identidades anónimas, inactivas y cruzadas.
 4. Simular con la exportación congelada. Importar por lotes trazables en orden de dependencia, repetir y exigir cero nuevas filas. Conciliar por perfil, fecha, origen y temporada los hábitos, mediciones, planes, sesiones, movimientos, resultados, logros, rachas, premios, castigos, fotos y referencias. Comparar los seis bimestres y su suma anual. Documentar exclusiones aprobadas.
-5. Probar lectura, escritura y corrección desde la versión de producción con el rol limitado. Activar únicamente la web tras validación privada. Mantener apagados el bot y las tareas. Revisar errores, totales y envíos duplicados. Conservar Sheets congelado durante la revisión.
+5. Probar lectura, escritura y corrección desde la versión de producción con el rol limitado. Activar el servicio conjunto de CORTE tras validación privada y con el bot 1.0 detenido. Revisar errores, totales y envíos duplicados. Conservar Sheets congelado durante la revisión.
 
 ## Orden de arranque en el corte
 

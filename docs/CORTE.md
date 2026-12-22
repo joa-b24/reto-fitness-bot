@@ -47,7 +47,7 @@ Tras los incidentes posteriores de T-27, comprobar de nuevo con el ensayo sin --
 
 ## 4. Habilitar únicamente la web
 
-**Continuar aquí.** La administradora ya confirmó el corte y la restauración. No repetir pasos 1–3. Se preparó el directorio web reducido y se compiló la interfaz. Mantener 1.0 detenida.
+**Corte terminado.** La administradora ya confirmó el corte y la restauración. No repetir pasos 1–3. Se preparó el directorio web reducido y se compiló la interfaz. Mantener 1.0 detenida.
 
 En la misma terminal de PowerShell del corte ejecutar
 
@@ -58,6 +58,18 @@ En la misma terminal de PowerShell del corte ejecutar
 Introducir la clave publicable sb_publishable_ de fitquest, una contraseña nueva y exclusiva de fq_app dos veces y por último la contraseña existente de postgres. Guardar la nueva en un gestor de contraseñas para FQ_DB_PASSWORD en Render. Si fq_app ya está habilitado, usar la contraseña existente. El comando conserva su contraseña en ese caso. No usa la clave secreta de Storage. Los valores no se muestran al escribir.
 
 El comando valida el destino, habilita únicamente fq_app y arranca la aplicación en privado sin abrir puertos. Al aparecer «Web privada lista para Render» continuar con el paso 5. Si falla después de habilitar el rol, no repetir la importación. Mantener desactivado el registro público.
+
+### 4.1. Activar Discord junto con la web
+
+El rol web ya tiene LOGIN. Con la misma ventana de PowerShell del corte ejecutar una vez
+
+~~~powershell
+.\.venv\Scripts\python.exe -B -m scripts.activate_discord
+~~~
+
+Introducir la contraseña existente de postgres y luego crear una contraseña exclusiva de fq_discord dos veces. Guardarla como FQ_DISCORD_PASSWORD en Render. No reutilizar la de fq_app. El comando solo habilita el rol. Si ya está habilitado, conserva la contraseña existente.
+
+En Discord activar Modo desarrollador en Ajustes de usuario → Avanzado. Clic derecho sobre el servidor privado → Copiar ID del servidor. El bot anterior debe pertenecer a ese servidor con Message Content Intent activado en Discord Developer Portal → Bot. Necesita ver y escribir en canales únicos llamados retos, registro-diario y sistema-bot, y adjuntar archivos en retos. Si existe estadisticas también debe poder escribir allí. Mantener detenido el bot 1.0.
 
 ## 5. Configurar el servicio existente de Render
 
@@ -75,8 +87,11 @@ En Environment → Secret Files crear `prod-ca-2021.crt` y `directory-web.json` 
 | FQ_CA | /etc/secrets/prod-ca-2021.crt |
 | FQ_DIRECTORY | /etc/secrets/directory-web.json |
 | FQ_STORAGE | supabase |
+| TOKEN | Conservar el token existente del bot de Discord |
+| FQ_DISCORD_GUILD_ID | ID numérico del servidor privado |
+| FQ_DISCORD_PASSWORD | Contraseña de fq_discord del paso 4.1 |
 
-Conservar las credenciales anteriores en un gestor privado para reversión y retirar del entorno web los secretos de Discord, Google y Cloudinary. No cargar la contraseña de instalación ni la clave secreta de Supabase en Render.
+Conservar las credenciales anteriores en un gestor privado para reversión y retirar del entorno web los secretos de Google y Cloudinary. No cargar la contraseña de instalación ni la clave secreta de Supabase en Render.
 
 **Build Command**
 
@@ -87,10 +102,12 @@ python -m pip install -r requirements-release.txt && npm --prefix frontend ci --
 **Start Command** para el servicio detrás del [HTTPS de Render](https://render.com/docs/web-services) con [Waitress](https://docs.pylonsproject.org/projects/waitress/en/stable/runner.html)
 
 ~~~sh
-waitress-serve --listen=0.0.0.0:$PORT --url-scheme=https --threads=1 --call backend.release:create
+python -B -m scripts.serve_fitquest
 ~~~
 
 Usar una instancia y Health Check Path `/healthz`. Confirmar que el siguiente arranque corresponde a 2.0 antes de reanudar y desplegar el commit revisado. Mantener el acceso limitado a las dos titulares. Comprobar Live y abrir la URL seguida de `/healthz`. Esperar HTTP 200 y `{"ok":true}`. En incógnito comprobar que se solicita login y que /api/profile devuelve 401 sin sesión.
+
+En Logs confirmar «Discord 2.0 conectado. Canales preparados.» El arranque conjunto puede publicar de inmediato las rondas pendientes del día en #retos. /healthz comprueba la web y PostgreSQL, no Discord. Si solo falla el bot, revisar el registro de Render. Para pausar el bot sin detener la web se puede volver temporalmente al arranque web `waitress-serve --listen=0.0.0.0:$PORT --url-scheme=https --threads=1 --call backend.release:create`.
 
 ## 6. Activación y aceptación
 
@@ -110,4 +127,10 @@ Actualizar el monitor HTTP de UptimeRobot a la URL HTTPS más `/healthz`, métod
 
 Si hay discrepancias, cerrar escrituras. Antes de cualquier escritura nueva se puede volver al servicio anterior restaurando rama, comandos, secretos y monitor. Después de altas, cambios de contraseña o registros nuevos, respaldar y conciliar los cambios antes de reabrir la versión anterior. Ver [reversión](PRODUCTION.md).
 
-Discord 2.0 está fuera de la publicación web autorizada. Seguirá apagado al detener 1.0. Su activación posterior requiere autorización separada, rol y secretos propios, canales configurados, vinculación privada con `!vincular`, una sola instancia de tareas y validación de envíos. No ejecutar el bot antiguo contra Sheets.
+### Discord después del acceso web
+
+Cada participante permite mensajes privados del servidor, envía `!vincular` por privado al bot y canjea el código en Perfil → Configuración → Discord en cinco minutos. Pulsar Activar avisos privados. En #retos elegir notificaciones de todos los mensajes. El bot no menciona a todo el servidor.
+
+Hora de Ciudad de México. Mini diario, semanales el lunes y bingo el miércoles a las 05:00 en #retos. Cierre el lunes a las 06:00. Recordatorio diario en #registro-diario a las 23:00. Comidas y entrenamientos por privado según programación y preferencias. La administradora vinculada puede publicar manualmente con `!reto_semanal`, `!mini_reto` y `!bingo`. Antes de publicar comprobar si existe la ronda de hoy.
+
+El servicio gratuito puede suspenderse. Al reconectar se recuperan solo publicaciones pendientes del mismo día. Los recordatorios personales requieren conexión a la hora indicada. No repetir envíos inciertos sin revisar el canal. No ejecutar bot.py ni un segundo proceso de tareas.

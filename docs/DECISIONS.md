@@ -213,3 +213,7 @@ Agrupar valores y fórmulas por separado. Reintentar únicamente lecturas transi
 ## D-85 · 2026-12-22 · Inicio de 11E
 
 Tras la confirmación del corte por la administradora se mantiene congelado el origen. El asistente de activación usa credenciales introducidas localmente y habilita solo fq_app. Mantener Discord apagado y publicar la web tras la validación privada conforme a D-80.
+
+## D-86 · 2026-12-22 · Web y Discord en producción
+
+La administradora solicita expresamente activar el bot, recordatorios y publicaciones. Actualiza el alcance web de D-80 y D-85. Un servicio Render, rol independiente y una sola instancia de tareas. Al reconectar recuperar publicaciones pendientes del día sin repetir reservas. Mantener consentimiento individual para avisos privados.

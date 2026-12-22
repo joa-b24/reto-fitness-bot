@@ -88,6 +88,11 @@ def check(admin,registry,db):
             assert ("uncertain" in results)==(hour==23 and minute==0), (weekday,hour,minute,results)
             assert not (await make().tick(instant))[0]
         assert registry.execute("SELECT count(*) FROM fitquest.discord_runs WHERE finished_at IS NULL").fetchone()==(2,)
+        # Tras despertar el lunes siguiente se recuperan dos publicaciones una sola vez.
+        wake=local+timedelta(days=7,hours=10)
+        jobs,_=await make().tick(wake,resume=True)
+        assert jobs==["delivered","delivered"],jobs
+        assert not (await make().tick(wake,resume=True))[0]
         client=create_client(registry,db,10,{"retos":11})
         ignored=event("!ranking",1,True)
         ignored.guild=SimpleNamespace(id=99)

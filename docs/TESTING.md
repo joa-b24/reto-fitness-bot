@@ -432,3 +432,7 @@ Tras ProgrammingError y APIError se verificaron cero registros de migración, di
 ## T-28 · 2026-12-22 · FQ-11-02
 
 La administradora confirmó ensayo, transacción y restauración final. Consulta agregada en producción con una instantánea, dos perfiles, 41 diarios, 462 movimientos, diez objetos y ambos roles sin LOGIN. Preparados directorio web reducido y build:release. En un PostgreSQL efímero con datos sintéticos, la activación permitió conectar con fq_app, conservó la contraseña al repetir y mantuvo fq_discord sin LOGIN. Falta activación real y validación web privada.
+
+## T-29 · 2026-12-22 · FQ-11-02
+
+69 pruebas unitarias correctas. PostgreSQL temporal con --storage y transporte simulado verificó comandos, bingo, diez horarios y recuperación de dos publicaciones pendientes del lunes una sola vez. Activación de rol con credenciales sintéticas y reconexión correctas. Lectura de producción con fq_app habilitado, fq_discord sin LOGIN, 30 mini-retos y 12 semanales, sin vínculos. Sin despliegue ni mensajes reales desde el asistente.

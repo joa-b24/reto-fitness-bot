@@ -30,6 +30,12 @@ def due(local):
             and (hour,minute)==(local.hour,local.minute)]
 
 
+def pending_publications(local):
+    return [name for name,weekday,hour,minute in JOBS
+            if name in PUBLICATIONS.values() and (weekday is None or weekday==local.weekday())
+            and (hour,minute)<(local.hour,local.minute)]
+
+
 def accepts(text):
     t=text.lower().strip()
     return (bool(t) and (t.split()[0] in {*PUBLICATIONS,"!help","!vincular","!ranking","!total_ranking",
@@ -103,13 +109,14 @@ class Runtime:
             return Reply(("Resumen semanal" if name=="summary" else "Hoy")+" · "+
                          summary(rec,today,name=="summary"))
 
-    async def tick(self,instant):
+    async def tick(self,instant,*,resume=False):
         if instant.utcoffset() is None:
             raise ValueError("Se necesita zona horaria")
         local=self.registry.execute("SELECT %s AT TIME ZONE 'America/Mexico_City'",(instant,)).fetchone()[0]
         day=local.date()
         results=[]
-        for name in due(local):
+        missed = pending_publications(local) if resume else []
+        for name in due(local)+missed:
             key=f"job:{day}:{name}"
             if name in ("stats","summary","auto","achievements"):
                 profiles=self.registry.execute("""SELECT p.id,c.discord_id,
@@ -131,6 +138,11 @@ class Runtime:
                         results.append("uncertain")
             elif self.reserve(key):
                 try:
+                    if name in missed and self.registry.execute(
+                            "SELECT 1 FROM fitquest.challenge_instances WHERE starts_with(source_key,%s) LIMIT 1",
+                            (f"round:{name}:{day}:",)).fetchone():
+                        results.append(await self.deliver(key,None,None))
+                        continue
                     reply=self.group(name,day,instant)
                     results.append(await self.deliver(key,reply.channel,reply))
                 except (ValueError,psycopg.Error):
@@ -140,7 +152,7 @@ class Runtime:
         return results,await dispatch_due(self.registry,instant,dm)
 
 
-def create_client(registry,db,guild_id,channels,adjustments=None):
+def create_client(registry,db,guild_id,channels,adjustments=None,*,resolve_channels=None):
     """No inicia sesión. Solo admite una comunidad privada y sus canales configurados."""
     import discord
     from discord.ext import tasks
@@ -169,18 +181,47 @@ def create_client(registry,db,guild_id,channels,adjustments=None):
 
     service=Runtime(registry,db,send,adjustments)
 
+    resume = False
+
     @tasks.loop(seconds=20)
     async def scheduled():
+        nonlocal resume
         async with lock:
             try:
-                jobs,notices=await service.tick(datetime.now(timezone.utc))
+                if not client.is_ready() or not channels:
+                    return
+                db.execute("SELECT 1")
+                jobs,notices=await service.tick(datetime.now(timezone.utc),resume=resume)
+                resume=False
                 if "uncertain" in jobs or notices["uncertain"]:
                     LOG.warning("Hay entregas sin confirmar. Revisar antes de reintentar.")
             except psycopg.Error:
-                LOG.error("Sin conexión al registro. Comprobar el proceso de Discord.")
+                LOG.error("Se perdió la conexión a PostgreSQL. Reiniciando Discord.")
+                await client.close()
+
+    @client.event
+    async def on_resumed():
+        nonlocal resume
+        resume=True
 
     @client.event
     async def on_ready():
+        nonlocal resume
+        resume=True
+        if resolve_channels is not None:
+            channels.clear()
+            guild=client.get_guild(guild_id)
+            if guild is None:
+                LOG.error("Discord no encuentra el servidor configurado.")
+                await client.close()
+                return
+            try:
+                channels.update(resolve_channels(guild))
+            except ValueError as error:
+                LOG.error("%s",error)
+                await client.close()
+                return
+        LOG.info("Discord 2.0 conectado. Canales preparados.")
         if not scheduled.is_running():
             scheduled.start()
 
