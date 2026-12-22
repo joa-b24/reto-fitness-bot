@@ -3,7 +3,8 @@ BEGIN;
 DO $$
 BEGIN
     IF NOT EXISTS (SELECT FROM storage.buckets WHERE id = 'fitquest-media'
-        AND NOT public AND file_size_limit = 200000
+        -- El panel convierte 200 KB en 200 KiB. La aplicación genera hasta 200000 bytes.
+        AND NOT public AND file_size_limit IN (200000, 204800)
         AND allowed_mime_types = ARRAY['image/webp']::text[]) THEN
         RAISE EXCEPTION 'Verificar el bucket privado y sus límites';
     END IF;

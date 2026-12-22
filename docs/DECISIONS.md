@@ -177,3 +177,5 @@ Al cambiar una decisión, añadir una entrada fechada con motivo, alternativas y
 2026-12-22 · FQ-11-01. Sin nueva autorización de Git ni despliegue. El inventario T-19 descarta repetir 001–005. Se mantiene el esquema privado fuera del acceso público.
 
 2026-12-22 · D-75 · FQ-11-01. La usuaria autoriza commits y push a fitquest/etapas-11a-11b. Se mantiene main intacta, sin merge, despliegue ni activación de servicios.
+
+2026-12-22 · D-76 · FQ-11-01. Autorizada la instalación de 007 y 006. Aceptar 200000 bytes o los 204800 del panel en la comprobación del bucket privado. Sin cambios en la compresión. Diferir 006 hasta disponer de perfiles, comprobar fechas y evitar duplicar el calendario del corte.

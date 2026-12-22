@@ -145,9 +145,11 @@ $ensayo = Join-Path (Split-Path -Parent $copia) ("ensayo-" + (Get-Date -Format "
 
 ### Storage privado de 11C
 
-Después del respaldo verificado y del lote 001–005, crear mediante la [API de Storage](https://supabase.com/docs/guides/storage/management/create-buckets) el bucket privado `fitquest-media` con límite de 200000 bytes por objeto y únicamente `image/webp`. No crear políticas automáticas. Revisar y aplicar una sola vez [007_storage.sql](../release/007_storage.sql) en el destino confirmado. Es independiente de la carga de calendario 006. La instalación se detiene ante políticas previas que requieran revisión. Verificar que fitquest sigue fuera de Data API y que el bucket es privado.
+**Instalado en fitquest el 22 de diciembre de 2026.** No repetir 007. El procedimiento de alta siguiente corresponde a un destino nuevo. Para el existente comprobar las dos políticas según [T-20](TESTING.md#storage-007).
 
-En el panel de fitquest, abrir Storage → Buckets → New bucket. Usar el nombre exacto indicado arriba, desactivar Public bucket y activar Restrict file size y Restrict MIME types. Antes de ejecutar 007, comprobar con esta consulta de lectura que hay una fila con public en false, file_size_limit en 200000, únicamente image/webp y cero políticas anteriores. Si el panel redondeó la unidad o si el resultado difiere, detenerse y revisar los ajustes.
+Después del respaldo verificado y del lote 001–005, crear mediante la [API de Storage](https://supabase.com/docs/guides/storage/management/create-buckets) el bucket privado `fitquest-media` con límite de 200000 bytes por objeto o 200 KB del panel (204800 bytes) y únicamente `image/webp`. No crear políticas automáticas. Revisar y aplicar una sola vez [007_storage.sql](../release/007_storage.sql) en el destino confirmado. Es independiente de la carga de calendario 006. La instalación se detiene ante políticas previas que requieran revisión. Verificar que fitquest sigue fuera de Data API y que el bucket es privado.
+
+En el panel de fitquest, abrir Storage → Buckets → New bucket. Usar el nombre exacto indicado arriba, desactivar Public bucket y activar Restrict file size y Restrict MIME types. Antes de ejecutar 007, comprobar con esta consulta de lectura que hay una fila con public en false, file_size_limit en 200000 o 204800, únicamente image/webp y cero políticas anteriores. Si el resultado difiere, detenerse y revisar los ajustes.
 
 ~~~sql
 SELECT public, file_size_limit, allowed_mime_types,
@@ -156,7 +158,7 @@ SELECT public, file_size_limit, allowed_mime_types,
 FROM storage.buckets WHERE id = 'fitquest-media';
 ~~~
 
-El orden para este destino es 001–005 ya instalado, 007 tras comprobar el bucket y 006 una sola vez después de los perfiles y de revisar las fechas. Si el corte importa el calendario completo, evitar la carga manual duplicada.
+En este destino ya están instalados 001–005 y 007. Queda 006 una sola vez tras validar perfiles y fechas de alta. Si el corte importa el calendario completo, evitar la carga manual duplicada.
 
 Usar `FQ_STORAGE=supabase` con la clave publicable y la sesión de cada participante. Probar con cuentas autorizadas que otra cuenta no puede listar, leer ni insertar en la carpeta ajena. Comprobar que no hay sobreescritura, acceso anónimo ni URL pública. Las imágenes históricas se preparan en local. Su transferencia al bucket con credencial de instalación y verificación de huellas queda para el corte de 11D.
 

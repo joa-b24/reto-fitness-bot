@@ -2,6 +2,8 @@
 
 ## FitQuest 2.0 · Sin publicar
 
+- 2026-12-22 · 11C. Instalado 007 en fitquest. Se acepta el límite del panel de 204800 bytes y se mantienen las imágenes de la aplicación en 200000 bytes como máximo.
+
 - 2026-12-22 · 11C. Comprobación del esquema instalado. Al recargar, la interfaz espera la validación de la sesión antes de mostrar el formulario de acceso.
 
 - 2026-12-22 · 11C. Roles de Supabase simulados al restaurar y diagnóstico de fallos por utilidad sin revelar contenido privado.

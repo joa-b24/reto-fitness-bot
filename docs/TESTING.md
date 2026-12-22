@@ -383,3 +383,8 @@ La administradora informó 42P01. Verificación de solo lectura en fitquest. Coi
 Pasaron build:release con advertencia de tamaño, ESLint de devAuth.jsx, check_deployment y check_sql.py --release --browser. Chrome accedió, recargó con sesión válida y comprobó mediante observador que no se montó el formulario antes de recorrer las pantallas. Git remoto consultado con TLS de Windows. La rama actual contiene las revisadas y aventaja a main en 37 commits.
 
 2026-12-22 · T-19 · Comprobación de destino con solo lectura antes de crear el bucket. No se detectó fitquest-media, políticas de objetos ni calendario. Revisadas las condiciones de 007 y 006. Git diff --check correcto. Sin cambios de código adicionales ni repetición del ensayo de navegador.
+
+<a id="storage-007"></a>
+## 2026-12-22 · T-20 · FQ-11-01
+
+Pasó tests/check_sql.py --release con 204800 bytes en la base temporal, incluyendo aislamiento por cuenta y restauración. En fitquest se verificó el bucket privado exclusivo para WebP, RLS y ausencia de políticas previas. Se aplicó 007 por migración. Se comprobaron dos políticas de lectura e inserción para authenticated, resultado nulo de ambas funciones sin identidad y ejecución de la función de capacidad por fq_app, denegada a authenticated. El asesor señaló RLS sin políticas en legacy_archive y migration_records. No se ampliaron permisos. Pendiente prueba real con cuentas. Sin cuentas, perfiles ni temporadas, no se ejecutó 006.
