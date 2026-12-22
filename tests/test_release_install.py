@@ -11,6 +11,27 @@ from scripts.release_backup import portable_schema
 
 
 class InstallTests(TestCase):
+    def test_only_retry_transient_reads(self):
+        response = Mock(status_code=429)
+        response.json.return_value = {"error":{"code":429,"message":"private","status":"RESOURCE_EXHAUSTED"}}
+        failure = cut.APIError(response)
+        with (patch.object(cut,"source",side_effect=[failure,({}, {})]) as source,
+              patch.object(cut,"selected_history",return_value=({},{})),
+              patch.object(cut.time,"sleep") as sleep):
+            cut.selected({},"")
+            sleep.assert_called_once_with(5)
+            self.assertEqual(source.call_count,2)
+        response.status_code = 403
+        with patch.object(cut,"source",side_effect=failure) as source:
+            with self.assertRaisesRegex(cut.Stop,"HTTP 403"):
+                cut.selected({},"")
+            source.assert_called_once()
+
+    def test_database_error_does_not_reveal_values(self):
+        message = cut.database_diagnostic(cut.psycopg.errors.UndefinedTable("private"))
+        self.assertIn("42P01",message)
+        self.assertNotIn("private",message)
+
     def test_only_remove_standalone_provider_column_metadata(self):
         column = b'ALTER TABLE ONLY fitquest.cells ALTER COLUMN "position" SET '
         option = column + b'(pg_attver=123);'

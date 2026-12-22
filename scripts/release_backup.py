@@ -195,9 +195,12 @@ def installation_connection():
             or not (direct or re.fullmatch(r"aws-\d+-[a-z0-9-]+\.pooler\.supabase\.com",host))):
         raise ValueError("Destino inválido")
     env = environment()
+    password = getpass("Contraseña PostgreSQL de fitquest (usuario postgres): ")
+    if not password or password.startswith(("sb_secret_", "sb_publishable_")) or any(c in password for c in "\r\n\x00"):
+        raise BackupError("Revisar la contraseña de PostgreSQL. Las claves de API se usan por separado.")
     params = dict(host=host, port="5432", dbname="postgres", sslmode="verify-full",
                   sslrootcert=os.environ["FQ_CA"], user="postgres" if direct else "postgres."+ref,
-                  password=getpass("Contraseña de instalación del proyecto verificado: "))
+                  password=password)
     env.update({"PG"+key.upper():value for key,value in params.items()})
     env["PGDATABASE"] = env.pop("PGDBNAME")
     return psycopg.connect(**params,connect_timeout=10,autocommit=True),env,ref

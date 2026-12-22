@@ -5,6 +5,11 @@ from getpass import getpass
 from hashlib import sha256
 import json
 import os
+import re
+import time
+
+import psycopg
+from gspread.exceptions import APIError
 from pathlib import Path
 from uuid import UUID
 from zoneinfo import ZoneInfo
@@ -85,7 +90,16 @@ def selected(directory, exclusion):
     accounts = {r["legacy"]:UUID(r["uid"]) for r in directory.values()}
     if len(accounts)!=len(directory):
         raise Stop("Mapa histórico ambiguo.")
-    history,tabs = source(inspect_book=snapshot)
+    for wait in (5, 65, None):
+        try:
+            history,tabs = source(inspect_book=snapshot)
+            break
+        except APIError as error:
+            status = error.response.status_code
+            if wait is None or status not in (429, 500, 502, 503, 504):
+                raise Stop(f"Lectura de Google Sheets fallida (HTTP {int(status)}).") from None
+            print(f"Google Sheets HTTP {status}. Reintento de lectura en {wait} segundos.")
+            time.sleep(wait)
     history,tabs = selected_history(history,tabs,accounts,exclusion)
     return history,tabs,accounts
 
@@ -106,11 +120,13 @@ def install(work, apply):
         raise Stop("Corte cancelado.")
     work.mkdir(mode=0o700)
     backup = work/"before"
+    print("Conectando a PostgreSQL en modo de comprobación.")
     connection,env,ref = installation_connection()
     with connection as target:
         target.execute("SET default_transaction_read_only=on")
+        print("Validando permisos, perfiles y calendario en Supabase.")
         validate_destination(target,directory)
-        key = getpass("Clave secreta local de Storage: ") if apply or inventory(target) else ""
+        key = getpass("Clave secreta de Supabase (sb_secret_...) para Storage: ") if apply or inventory(target) else ""
         bucket = Bucket(ref,key)
         capture(backup,target,env,bucket)
         verify(backup)
@@ -157,6 +173,20 @@ def install(work, apply):
     print("Corte y restauración verificados." if apply else "Ensayo finalizado sin escrituras remotas.")
 
 
+def database_diagnostic(error):
+    # Nunca exponer consultas, rutas, valores ni el texto devuelto por el servidor.
+    state = error.sqlstate or ""
+    code = " SQLSTATE " + state if re.fullmatch("[A-Z0-9]{5}",state) else ""
+    frame = error.__traceback__
+    location = ""
+    while frame:
+        name = Path(frame.tb_frame.f_code.co_filename).stem
+        if name in ("release_install","release_backup","release_cutover","release_import"):
+            location = f" · {name} línea {frame.tb_lineno}"
+        frame = frame.tb_next
+    return f"PostgreSQL · {type(error).__name__}{code}{location}. Comprobar el destino antes de repetir."
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("folder",type=Path)
@@ -166,5 +196,7 @@ if __name__ == "__main__":
         install(args.folder,args.apply)
     except (Stop, BackupError) as error:
         raise SystemExit(str(error)) from None
+    except psycopg.Error as error:
+        raise SystemExit(database_diagnostic(error)) from None
     except Exception as error:
         raise SystemExit("Verificación incompleta. Revisar estado antes de continuar. "+type(error).__name__) from None

@@ -43,6 +43,8 @@ Escribir CORTE solo si se cumplen esas condiciones. Introducir localmente la con
 
 El incidente de pg_attver del 22 de diciembre se diagnosticó antes de importar y se corrigió en T-26. Para ese intento concreto, conservar la carpeta fallida y generar una nueva con el bloque del paso 3 tras confirmar la congelación y exportación de 1.0. Otros fallos requieren comprobar el estado del destino antes de reintentar.
 
+Tras los incidentes posteriores de T-27, comprobar de nuevo con el ensayo sin --apply en carpeta nueva. Si falla, conservar el código HTTP o SQLSTATE y la etapa, sin compartir credenciales. Si pasa y el origen continúa congelado y respaldado, seguir el paso 3.
+
 ## 4. Habilitar únicamente la web
 
 Con la conciliación aprobada, generar y guardar en el gestor de contraseñas una contraseña nueva exclusiva de fq_app. Conectar desde PowerShell con la contraseña de instalación.

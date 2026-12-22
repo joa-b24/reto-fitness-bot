@@ -205,3 +205,7 @@ Se propone Waitress en una sola instancia detrás del HTTPS del servicio Python 
 ## D-83 · 2026-12-22 · Restauración local de copias del proveedor
 
 En el clúster temporal se omiten solo sentencias independientes de metadatos pg_attver de columnas de fitquest que PostgreSQL local rechaza. Mantener intactos archivo, datos, permisos y restricciones. Ante otros errores detener y revisar. Sin cambios en la autorización de corte.
+
+## D-84 · 2026-12-22 · Lecturas del corte
+
+Agrupar valores y fórmulas por separado. Reintentar únicamente lecturas transitorias de Google. Mantener las tres comparaciones del origen y evitar reintentos automáticos de escrituras. Diagnosticar PostgreSQL por etapa, ubicación y SQLSTATE disponible, sin valores ni consultas.

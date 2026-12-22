@@ -424,3 +424,7 @@ Instalación aislada de requirements-release.txt, importación de backend.releas
 ## T-26 · 2026-12-22 · FQ-11-02
 
 Reproducido BackupError de pg_restore con la copia previa. El servidor local rechazaba pg_attver. Con D-83 se recuperó el respaldo en un clúster temporal, se verificó de nuevo su integridad y se procesó la selección guardada dos veces, con 579 altas y luego cero, sin diferencias injustificadas. Pasaron 65 pruebas unitarias. Consulta agregada de producción sin snapshot, registros diarios, puntos ni fotos. Sin reejecutar --apply.
+
+## T-27 · 2026-12-22 · FQ-11-02
+
+Tras ProgrammingError y APIError se verificaron cero registros de migración, diarios, movimientos y archivos en el destino. Tres lecturas consecutivas agrupadas coincidieron con la selección privada anterior. Pasaron 67 pruebas unitarias, incluidos reintento de HTTP 429, rechazo inmediato de 403 y diagnóstico SQL sin detalles privados. No se recuperaron los códigos originales. Falta validar la conexión interactiva al destino.

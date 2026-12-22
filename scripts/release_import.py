@@ -41,11 +41,26 @@ def selected_history(history, tabs, included, excluded_hash):
     return selected, scoped
 
 
+def batch_grids(book, names, mode):
+    ranges = book.values_batch_get(["'" + name + "'" for name in names],
+                                   params={"valueRenderOption":mode})["valueRanges"]
+    result = {}
+    for name, item in zip(names, ranges, strict=True):
+        if item["range"].split("!")[0].strip("'") != name:
+            raise ValueError("Orden de hojas inesperado")
+        rows = item.get("values", [])
+        width = max(map(len, rows), default=0)
+        result[name] = [row + [""] * (width-len(row)) for row in rows]
+    return result
+
+
 def snapshot(book):
-    history = read_history(book)
+    names = ("Datos","LogrosUsuario","Fotos","LeaderboardTotal",*CATALOG,*AUX)
+    grids = batch_grids(book,names,"UNFORMATTED_VALUE")
+    history = read_history(book,grids)
     tabs = {}
     for tab in (*CATALOG, *AUX):
-        grid = book.worksheet(tab).get_all_values(value_render_option="UNFORMATTED_VALUE")
+        grid = grids[tab]
         if not grid:
             if tab in CATALOG:
                 raise ValueError("Catálogo vacío")
@@ -56,7 +71,7 @@ def snapshot(book):
             raise ValueError("Encabezados duplicados")
         tabs[tab] = [{k:v for k,v in zip(header, row) if k} for row in grid[1:] if any(x != "" for x in row)]
     # No almacenar fórmulas. La hoja heredada usaba rangos distintos según la fila.
-    formulas = book.worksheet("Rachas").get_all_values(value_render_option="FORMULA")[1:]
+    formulas = batch_grids(book,("Rachas",),"FORMULA")["Rachas"][1:]
     if len(formulas)!=len(tabs["Rachas"]):
         raise ValueError("Revisar filas de rachas")
     for row, formulas_row in zip(tabs["Rachas"],formulas):

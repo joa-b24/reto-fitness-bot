@@ -163,7 +163,7 @@ def read_sheet(*, history=False, catalog=False, inspect_book=None):
     return rows[1:]
 
 
-def read_history(book):
+def read_history(book, grids=None):
     """Solo tras autorización de lectura integral. No descargar los archivos enlazados."""
     expected = {
         "Datos": ("usuario", "fecha", "hábito", "valor", "cumplido", "puntos"),
@@ -173,8 +173,8 @@ def read_history(book):
     }
     result = {}
     for tab, columns in expected.items():
-        sheet = book.worksheet(tab)
-        grid = sheet.get_all_values(value_render_option="UNFORMATTED_VALUE")
+        grid = (grids[tab] if grids is not None else
+                book.worksheet(tab).get_all_values(value_render_option="UNFORMATTED_VALUE"))
         header = [str(field).strip().lower() for field in grid[0]] if grid else []
         if tab == "Datos" and "valor (l)" in header:
             header[header.index("valor (l)")] = "valor"
@@ -183,8 +183,8 @@ def read_history(book):
         indexes = [header.index(field) for field in columns]
         result[tab] = [[row[i] if i < len(row) else "" for i in indexes]
                        for row in grid[1:] if any(value != "" for value in row)]
-    result["LeaderboardTotal"] = book.worksheet("LeaderboardTotal").get_all_values(
-        value_render_option="UNFORMATTED_VALUE")[1:]
+    result["LeaderboardTotal"] = (grids["LeaderboardTotal"] if grids is not None else
+        book.worksheet("LeaderboardTotal").get_all_values(value_render_option="UNFORMATTED_VALUE"))[1:]
     return result
 
 

@@ -150,3 +150,7 @@ Se incorporan dependencias de ejecución web separadas y [procedimiento de corte
 ## 2026-12-22 · Compatibilidad de respaldos
 
 La restauración temporal admite metadatos pg_attver en el esquema de FitQuest. El cargador muestra la etapa fallida de respaldo sin imprimir datos de conexión.
+
+## 2026-12-22 · Diagnóstico del corte
+
+Lecturas agrupadas de Sheets, reintentos limitados de lectura y errores de PostgreSQL con ubicación. Se distingue la contraseña de postgres de la clave secreta de Storage.
